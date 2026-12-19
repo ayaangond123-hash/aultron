@@ -11,5 +11,8 @@ export const firebaseConfig = {
   appId: "1:220001985134:web:be12a9aebe2f14f6a9fc7f"
 };
 
-// Backend URL — Railway
-export const BACKEND_URL = "https://aultron-ai-production.up.railway.app";
+// Backend URL — Render (Secured)
+export const BACKEND_URL = "https://aultron-ai-1.onrender.com";
+
+// Admin emails (keep in sync with Firestore Rules)
+export const ADMIN_EMAILS = ["ayaangond23@gmail.com", "ayaangond123@gmail.com"];

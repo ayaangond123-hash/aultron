@@ -1,10 +1,7 @@
-// ===== LANDING ANIMATIONS =====
-
-// Scroll reveal
 const observer = new IntersectionObserver(entries => {
   entries.forEach((e, i) => {
     if (e.isIntersecting) {
-      setTimeout(() => e.target.classList.add('revealed'), i * 100);
+      setTimeout(() => e.target.classList.add('revealed'), i * 80);
       observer.unobserve(e.target);
     }
   });
@@ -12,16 +9,15 @@ const observer = new IntersectionObserver(entries => {
 
 document.querySelectorAll('[data-reveal]').forEach(el => observer.observe(el));
 
-// Terminal typing effect
-const text = "A black hole is a region of space where gravity is so strong that nothing — not even light — can escape. It forms when a massive star collapses.";
+const text = "I can write and debug code, explain complex science, draft content, and answer questions in real time — all powered by A9.";
 const el = document.getElementById('typedText');
 if (el) {
   let i = 0;
   function type() {
     if (i < text.length) {
       el.textContent += text[i++];
-      setTimeout(type, 28);
+      setTimeout(type, 24);
     }
   }
-  setTimeout(type, 1200);
+  setTimeout(type, 800);
 }

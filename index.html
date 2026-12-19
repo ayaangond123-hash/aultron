@@ -4,209 +4,109 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Aultron AI — Meet A9</title>
-<link rel="icon" type="image/webp" href="logo.webp">
-<link rel="stylesheet" href="css/global.css">
-<link rel="stylesheet" href="css/landing.css">
-<!-- PWA -->
-<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="stylesheet" href="/css/global.css">
+<link rel="stylesheet" href="/css/landing.css">
+<link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#AAFF00">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Aultron AI">
 </head>
 <body>
-<div class="noise"></div>
-<div class="scanlines"></div>
-
-<!-- NAV -->
 <nav class="nav">
-  <a href="index.html" class="nav-logo">
-    <img src="logo.webp" alt="Aultron AI" class="nav-logo-img">
+  <a href="/" class="nav-logo">
+    <img src="/logo.svg" alt="Aultron AI" class="nav-logo-img">
     AULTRON<span>.</span>AI
   </a>
   <div class="nav-links">
     <a href="#features">Features</a>
-    <a href="#a9">A9</a>
-    <a href="pages/login.html" class="nav-cta">LAUNCH APP →</a>
+    <a href="/pages/login.html" class="nav-cta">Launch App →</a>
   </div>
 </nav>
 
-<!-- HERO -->
 <section class="hero">
-  <div class="hero-grid-bg"></div>
-  <div class="hero-content">
-    <div class="hero-chip">
-      <span class="chip-dot"></span>
-      A9 INTELLIGENCE ENGINE — ONLINE
-    </div>
-    <h1 class="hero-title">
-      MEET<br>
-      <span class="hero-green">A9.</span><br>
-      <span class="hero-outline">YOUR AI.</span>
-    </h1>
-    <p class="hero-desc">
-      A9 is Aultron's powerful AI engine.<br>
-      Ask anything. Get instant answers. Built for serious users.
-    </p>
+  <div>
+    <div class="hero-chip"><span class="chip-dot"></span>A9 INTELLIGENCE ENGINE — ONLINE</div>
+    <h1 class="hero-title">Meet <span class="hero-green">A9.</span><br>Your Fast AI.</h1>
+    <p class="hero-desc">Aultron's next-generation AI assistant. Real-time streaming, synced chat history, and hardened security built in.</p>
     <div class="hero-actions">
-      <a href="pages/signup.html" class="btn-primary">GET STARTED FREE →</a>
-      <a href="pages/login.html" class="btn-outline">SIGN IN</a>
+      <a href="/pages/signup.html" class="btn-primary">Get Started Free →</a>
+      <a href="/pages/login.html" class="btn-outline">Sign In</a>
     </div>
     <div class="hero-stats">
-      <div class="stat">
-        <div class="stat-val">A9</div>
-        <div class="stat-label">AI ENGINE</div>
-      </div>
+      <div><div class="stat-val">A9</div><div class="stat-label">CORE ENGINE</div></div>
       <div class="stat-sep"></div>
-      <div class="stat">
-        <div class="stat-val">24/7</div>
-        <div class="stat-label">ONLINE</div>
-      </div>
+      <div><div class="stat-val">24/7</div><div class="stat-label">ONLINE</div></div>
       <div class="stat-sep"></div>
-      <div class="stat">
-        <div class="stat-val">∞</div>
-        <div class="stat-label">POSSIBILITIES</div>
-      </div>
+      <div><div class="stat-val">20/day</div><div class="stat-label">FREE TIER</div></div>
     </div>
   </div>
-
   <div class="hero-visual">
     <div class="terminal">
       <div class="terminal-bar">
-        <span class="t-dot red"></span>
-        <span class="t-dot yellow"></span>
-        <span class="t-dot green"></span>
-        <span class="t-title">aultron.ai — a9 chat</span>
+        <span class="t-dot red"></span><span class="t-dot yellow"></span><span class="t-dot green"></span>
+        <span class="t-title">aultron.ai — a9</span>
       </div>
       <div class="terminal-body">
-        <div class="t-line"><span class="t-prompt">USER</span> <span class="t-text">What can you do?</span></div>
-        <div class="t-line t-ai"><span class="t-model gpt">A9 · AULTRON AI</span></div>
-        <div class="t-line t-response" id="typedText"></div>
-        <div class="t-cursor-line"><span class="t-blink">█</span></div>
+        <div><span class="t-prompt">YOU</span> What can you do?</div>
+        <div><span class="t-model">A9 · AULTRON AI</span></div>
+        <div class="t-response" id="typedText"></div>
+        <div><span class="t-blink">█</span></div>
       </div>
     </div>
-    <div class="terminal-glow"></div>
   </div>
 </section>
 
-<!-- MARQUEE -->
-<div class="marquee-wrap">
-  <div class="marquee-track">
-    <span>A9 ENGINE</span><em>◆</em>
-    <span>AULTRON AI</span><em>◆</em>
-    <span>REAL-TIME STREAMING</span><em>◆</em>
-    <span>CHAT HISTORY</span><em>◆</em>
-    <span>SECURE LOGIN</span><em>◆</em>
-    <span>ALWAYS ONLINE</span><em>◆</em>
-    <span>A9 ENGINE</span><em>◆</em>
-    <span>AULTRON AI</span><em>◆</em>
-    <span>REAL-TIME STREAMING</span><em>◆</em>
-    <span>CHAT HISTORY</span><em>◆</em>
-    <span>SECURE LOGIN</span><em>◆</em>
-    <span>ALWAYS ONLINE</span><em>◆</em>
-  </div>
-</div>
-
-<!-- FEATURES -->
 <section class="features" id="features">
-  <div class="features-inner">
-    <div class="section-tag">// CAPABILITIES</div>
-    <h2 class="section-heading">BUILT DIFFERENT.</h2>
-    <div class="features-grid">
-      <div class="feat-card" data-reveal>
-        <div class="feat-num">01</div>
-        <div class="feat-icon">A9</div>
-        <h3>A9 Engine</h3>
-        <p>Aultron's proprietary A9 AI engine delivers fast, intelligent responses to any question.</p>
-      </div>
-      <div class="feat-card" data-reveal>
-        <div class="feat-num">02</div>
-        <div class="feat-icon">▶</div>
-        <h3>Live Streaming</h3>
-        <p>Responses stream character by character in real time. No waiting for full replies.</p>
-      </div>
-      <div class="feat-card" data-reveal>
-        <div class="feat-num">03</div>
-        <div class="feat-icon">◎</div>
-        <h3>Saved History</h3>
-        <p>Every conversation saved to your account. Access your chats from any device, anytime.</p>
-      </div>
-      <div class="feat-card" data-reveal>
-        <div class="feat-num">04</div>
-        <div class="feat-icon">⊞</div>
-        <h3>Secure Accounts</h3>
-        <p>Full login system with Google support. Your data is yours — always safe and private.</p>
-      </div>
+  <div class="section-tag">// CAPABILITIES</div>
+  <h2 class="section-heading">Built for speed & privacy.</h2>
+  <div class="features-grid">
+    <div class="feat-card" data-reveal>
+      <div class="feat-icon">A9</div>
+      <h3>A9 Engine</h3>
+      <p>Fast, sharp responses for coding, studying, writing, and everyday problem solving.</p>
+    </div>
+    <div class="feat-card" data-reveal>
+      <div class="feat-icon">▶</div>
+      <h3>Live Streaming</h3>
+      <p>Answers stream token-by-token in real time so you never wait on a blank screen.</p>
+    </div>
+    <div class="feat-card" data-reveal>
+      <div class="feat-icon">◎</div>
+      <h3>Cloud History</h3>
+      <p>Every conversation is saved privately to your account and synced across devices.</p>
+    </div>
+    <div class="feat-card" data-reveal>
+      <div class="feat-icon">🔒</div>
+      <h3>Hardened Auth</h3>
+      <p>Token-verified backend, strict Firestore rules, and Google Sign-In protection.</p>
     </div>
   </div>
 </section>
 
-<!-- A9 SECTION -->
-<section class="models-section" id="a9">
-  <div class="models-inner">
-    <div class="section-tag">// THE ENGINE</div>
-    <h2 class="section-heading">MEET A9.</h2>
-    <div class="a9-showcase" data-reveal>
-      <div class="a9-glyph">A9</div>
-      <div class="a9-info">
-        <div class="a9-name">A9 INTELLIGENCE</div>
-        <div class="a9-sub">by Aultron AI</div>
-        <div class="model-bar"></div>
-        <ul class="model-list">
-          <li>Advanced reasoning & analysis</li>
-          <li>Creative writing & storytelling</li>
-          <li>Coding & technical help</li>
-          <li>Math & science problems</li>
-          <li>Fast real-time responses</li>
-          <li>Available 24/7</li>
-        </ul>
-        <div class="model-best">AULTRON'S CORE ENGINE</div>
-      </div>
-    </div>
-  </div>
-</section>
-
-
-<!-- CTA -->
 <section class="cta-section">
-  <div class="cta-inner" data-reveal>
-    <div class="cta-glyph">A9</div>
-    <h2>READY TO MEET<br><span style="color:var(--green)">A9?</span></h2>
-    <p>Join Aultron AI and get access to A9 — your intelligent AI assistant. Free to start.</p>
-    <a href="pages/signup.html" class="btn-primary">CREATE FREE ACCOUNT →</a>
+  <div class="cta-inner">
+    <h2>Ready to try <span style="color:var(--accent)">A9</span>?</h2>
+    <p>Create a free account in seconds and start chatting immediately.</p>
+    <a href="/pages/signup.html" class="btn-primary">Create Free Account →</a>
   </div>
 </section>
 
-<!-- FOOTER -->
 <footer class="footer">
   <div class="footer-logo">AULTRON<span>.</span>AI</div>
   <div class="footer-links">
-    <a href="#">Privacy</a>
-    <a href="#">Terms</a>
-    <a href="https://github.com" target="_blank">GitHub</a>
+    <a href="/pages/login.html">Sign In</a>
+    <a href="/pages/signup.html">Sign Up</a>
   </div>
-  <div class="footer-copy">© 2025 Aultron AI · Powered by A9</div>
+  <div class="footer-copy">© 2026 Aultron AI · Powered by A9</div>
 </footer>
 
-<script src="js/landing.js"></script>
-<script>
-  // PWA Install
-  let deferredPrompt;
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
-    const btn = document.getElementById('installBtn');
-    if (btn) btn.style.display = 'flex';
-  });
-</script>
-</body>
-</html>
+<script src="/js/landing.js"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/aultron/sw.js')
-      .then(() => console.log('✅ Aultron PWA ready!'))
-      .catch(e => console.log('SW error:', e));
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
   });
 }
 </script>
+</body>
+</html>
