@@ -1,6 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
-  <rect width="128" height="128" rx="28" fill="#09090B"/>
-  <rect x="4" y="4" width="120" height="120" rx="24" stroke="#AAFF00" stroke-opacity="0.25" stroke-width="2"/>
-  <path d="M64 22L102 98H84.5L76.5 80H51.5L43.5 98H26L64 22ZM64 46.5L56.5 66H71.5L64 46.5Z" fill="#FFFFFF"/>
-  <circle cx="64" cy="96" r="5" fill="#AAFF00"/>
+  <defs>
+    <radialGradient id="g1" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#9333EA" stop-opacity="0.45"/>
+      <stop offset="65%" stop-color="#09090D"/>
+      <stop offset="100%" stop-color="#040406"/>
+    </radialGradient>
+    <linearGradient id="g2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#AAFF00"/>
+      <stop offset="55%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#FF2A5F"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#g1)"/>
+  <rect x="3" y="3" width="122" height="122" rx="25" stroke="url(#g2)" stroke-width="2.5"/>
+  <path d="M64 24L98 96H82L74.5 79H53.5L46 96H30L64 24ZM64 47L57 65H71L64 47Z" fill="#FFFFFF"/>
+  <circle cx="64" cy="95" r="5" fill="#AAFF00"/>
 </svg>
