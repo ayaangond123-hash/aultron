@@ -57,6 +57,14 @@
       <div class="input-wrap">
         <div class="input-model-badge">A9</div>
         <textarea id="msgInput" placeholder="Message A9..." rows="1" oninput="autoResize(this)" onkeydown="handleKey(event)"></textarea>
+        <button class="mic-btn" id="micBtn" onclick="toggleVoice()" title="Voice Input" style="display:none">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+            <line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+        </button>
         <button class="send-btn" id="sendBtn" onclick="sendMessage()">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
         </button>
@@ -84,6 +92,73 @@
   let userPlan = 'free';
   let msgsToday = 0;
 
+  // --- Voice Input (Web Speech API) ---
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let isRecording = false;
+  let baseText = '';
+
+  if (SpeechRec) {
+    const micBtn = document.getElementById('micBtn');
+    micBtn.style.display = 'flex';
+    recognition = new SpeechRec();
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.lang = navigator.language || 'en-IN';
+
+    recognition.onstart = () => {
+      isRecording = true;
+      micBtn.classList.add('recording');
+      micBtn.title = 'Stop listening';
+      const input = document.getElementById('msgInput');
+      baseText = input.value.trim();
+      input.placeholder = 'Listening...';
+    };
+
+    recognition.onresult = (e) => {
+      let transcript = '';
+      for (let i = 0; i < e.results.length; i++) {
+        transcript += e.results[i][0].transcript;
+      }
+      const input = document.getElementById('msgInput');
+      input.value = (baseText ? baseText + ' ' : '') + transcript;
+      window.autoResize(input);
+    };
+
+    recognition.onerror = (e) => {
+      if (e.error === 'not-allowed') {
+        showErr('⚠ Microphone permission blocked. Allow mic access in browser settings.');
+      }
+      stopVoice();
+    };
+
+    recognition.onend = () => stopVoice();
+  }
+
+  function stopVoice() {
+    isRecording = false;
+    const micBtn = document.getElementById('micBtn');
+    const input = document.getElementById('msgInput');
+    if (micBtn) {
+      micBtn.classList.remove('recording');
+      micBtn.title = 'Voice Input';
+    }
+    if (input && !input.disabled) {
+      input.placeholder = 'Message A9...';
+    }
+  }
+
+  window.toggleVoice = function() {
+    if (!recognition) return;
+    const input = document.getElementById('msgInput');
+    if (input.disabled) return;
+    if (isRecording) {
+      recognition.stop();
+    } else {
+      try { recognition.start(); } catch {}
+    }
+  };
+
   function esc(t) {
     return String(t || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
@@ -91,30 +166,24 @@
   // XSS-safe Markdown + Code Block Renderer
   function renderMarkdown(raw) {
     const blocks = [];
-    let text = String(raw || '').replace(/```([a-zA-Z0-9_+-]*)
-?([\s\S]*?)```/g, (_, lang, code) => {
+    let text = String(raw || '').replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
       const idx = blocks.length;
       const safeLang = esc(lang || 'code');
-      const safeCode = esc(code.replace(/
-$/, ''));
+      const safeCode = esc(code.replace(/\n$/, ''));
       blocks.push(`<div class="code-block"><div class="code-header"><span>${safeLang}</span><button class="copy-code-btn" onclick="copyCode(this)">Copy</button></div><pre><code>${safeCode}</code></pre></div>`);
       return `@@CODEBLOCK_${idx}@@`;
     });
 
     text = esc(text);
-    text = text.replace(/`([^`
-]+)`/g, '<code class="inline-code">$1</code>');
-    text = text.replace(/\*\*([^*
-]+)\*\*/g, '<strong>$1</strong>');
-    text = text.replace(/\*([^*
-]+)\*/g, '<em>$1</em>');
+    text = text.replace(/`([^`\n]+)`/g, '<code class="inline-code">$1</code>');
+    text = text.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+    text = text.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
     text = text.replace(/^### (.+)$/gm, '<h3>$1</h3>');
     text = text.replace(/^## (.+)$/gm, '<h2>$1</h2>');
     text = text.replace(/^# (.+)$/gm, '<h1>$1</h1>');
     text = text.replace(/^(?:[-*]) (.+)$/gm, '<li>$1</li>');
     text = text.replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>').replace(/<\/ul>\s*<ul>/g, '');
-    text = text.replace(/
-/g, '<br>');
+    text = text.replace(/\n/g, '<br>');
 
     blocks.forEach((html, i) => {
       text = text.replace(`@@CODEBLOCK_${i}@@`, html);
@@ -195,6 +264,7 @@ $/, ''));
 
   window.sendMessage = async function() {
     if (isLoading) return;
+    if (isRecording && recognition) recognition.stop();
     if (userPlan === 'free' && msgsToday >= FREE_LIMIT) { showLimitWall(); return; }
 
     const input = document.getElementById('msgInput');
@@ -244,8 +314,7 @@ $/, ''));
         const { done, value } = await reader.read();
         if (done) break;
         buf += decoder.decode(value, { stream: true });
-        const lines = buf.split('
-'); buf = lines.pop();
+        const lines = buf.split('\n'); buf = lines.pop();
         for (const line of lines) {
           if (!line.startsWith('data: ')) continue;
           const data = line.slice(6).trim();
@@ -358,8 +427,7 @@ $/, ''));
     const container = document.getElementById('chatMessages');
     const row = document.createElement('div');
     row.className = `msg-row ${role}`;
-    const bodyHtml = role === 'assistant' ? renderMarkdown(content) : esc(content).replace(/
-/g,'<br>');
+    const bodyHtml = role === 'assistant' ? renderMarkdown(content) : esc(content).replace(/\n/g,'<br>');
     row.innerHTML = `<div class="msg-avatar">${role === 'user' ? 'YOU' : 'A9'}</div><div class="msg-body"><div class="msg-bubble">${bodyHtml}</div></div>`;
     container.appendChild(row); container.scrollTop = container.scrollHeight;
   }
