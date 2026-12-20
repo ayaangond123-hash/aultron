@@ -3,17 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" type="image/svg+xml" href="/logo.png">
+<link rel="icon" type="image/png" href="/logo.png">
 <title>Chat — Aultron AI</title>
 <link rel="stylesheet" href="/css/global.css">
 <link rel="stylesheet" href="/css/chat.css">
 </head>
 <body class="chat-page">
 <div class="chat-topbar">
-  <a href="/" class="topbar-logo">
-    <img src="/logo.png" onerror="this.src='/logo.svg'" alt="Aultron AI" class="nav-logo-img">
-    AULTRON<span>.</span>AI
-  </a>
+  <div class="topbar-left">
+    <button class="icon-btn menu-btn" onclick="toggleSidebar()" title="History">☰</button>
+    <a href="/" class="topbar-logo">
+      <img src="/logo.png" onerror="this.src='/logo.svg'" alt="Aultron AI" class="nav-logo-img">
+      AULTRON<span>.</span>AI
+    </a>
+  </div>
   <div class="a9-badge"><span class="a9-dot"></span>A9 ONLINE</div>
   <div class="topbar-right">
     <div class="msg-counter" id="msgCounter">20 left</div>
@@ -24,7 +27,8 @@
 </div>
 
 <div class="chat-layout">
-  <div class="sidebar">
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar(false)"></div>
+  <div class="sidebar" id="sidebar">
     <div class="sidebar-header">
       <div class="sidebar-title">// HISTORY</div>
       <button class="new-chat-btn" onclick="newChat()">+ NEW</button>
@@ -65,7 +69,7 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-  import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, getDoc, query, orderBy, serverTimestamp, limit } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, deleteDoc, getDoc, query, orderBy, serverTimestamp, limit } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
   import { firebaseConfig, BACKEND_URL, ADMIN_EMAILS } from "/js/config.js";
 
   const FREE_LIMIT = 20;
@@ -83,6 +87,56 @@
   function esc(t) {
     return String(t || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
+
+  // XSS-safe Markdown + Code Block Renderer
+  function renderMarkdown(raw) {
+    const blocks = [];
+    let text = String(raw || '').replace(/```([a-zA-Z0-9_+-]*)
+?([\s\S]*?)```/g, (_, lang, code) => {
+      const idx = blocks.length;
+      const safeLang = esc(lang || 'code');
+      const safeCode = esc(code.replace(/
+$/, ''));
+      blocks.push(`<div class="code-block"><div class="code-header"><span>${safeLang}</span><button class="copy-code-btn" onclick="copyCode(this)">Copy</button></div><pre><code>${safeCode}</code></pre></div>`);
+      return `@@CODEBLOCK_${idx}@@`;
+    });
+
+    text = esc(text);
+    text = text.replace(/`([^`
+]+)`/g, '<code class="inline-code">$1</code>');
+    text = text.replace(/\*\*([^*
+]+)\*\*/g, '<strong>$1</strong>');
+    text = text.replace(/\*([^*
+]+)\*/g, '<em>$1</em>');
+    text = text.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+    text = text.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+    text = text.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+    text = text.replace(/^(?:[-*]) (.+)$/gm, '<li>$1</li>');
+    text = text.replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>').replace(/<\/ul>\s*<ul>/g, '');
+    text = text.replace(/
+/g, '<br>');
+
+    blocks.forEach((html, i) => {
+      text = text.replace(`@@CODEBLOCK_${i}@@`, html);
+    });
+    return text;
+  }
+
+  window.copyCode = function(btn) {
+    const code = btn.closest('.code-block')?.querySelector('code')?.textContent || '';
+    navigator.clipboard.writeText(code).then(() => {
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+    });
+  };
+
+  window.toggleSidebar = function(force) {
+    const sb = document.getElementById('sidebar');
+    const bd = document.getElementById('sidebarBackdrop');
+    const open = typeof force === 'boolean' ? force : !sb.classList.contains('open');
+    sb.classList.toggle('open', open);
+    bd.classList.toggle('open', open);
+  };
 
   async function refreshUserQuota() {
     if (!currentUser) return;
@@ -190,7 +244,8 @@
         const { done, value } = await reader.read();
         if (done) break;
         buf += decoder.decode(value, { stream: true });
-        const lines = buf.split('\n'); buf = lines.pop();
+        const lines = buf.split('
+'); buf = lines.pop();
         for (const line of lines) {
           if (!line.startsWith('data: ')) continue;
           const data = line.slice(6).trim();
@@ -240,6 +295,16 @@
     } catch(e) { console.error(e); }
   }
 
+  async function deleteChat(e, chatId) {
+    e.stopPropagation();
+    if (!currentUser || !confirm('Delete this chat?')) return;
+    try {
+      await deleteDoc(doc(db, 'users', currentUser.uid, 'chats', chatId));
+      if (currentChatId === chatId) window.newChat();
+      await loadHistory();
+    } catch(err) { console.error(err); }
+  }
+
   async function loadHistory() {
     if (!currentUser) return;
     try {
@@ -253,7 +318,19 @@
         const el = document.createElement('div');
         el.className = 'chat-item' + (d.id === currentChatId ? ' active' : '');
         el.onclick = () => loadChat(d.id, data, el);
-        el.innerHTML = `<div class="chat-item-title">${esc(data.title || 'Untitled')}</div><div class="chat-item-meta">A9 · ${fmtDate(data.updatedAt?.toDate())}</div>`;
+
+        const info = document.createElement('div');
+        info.className = 'chat-item-info';
+        info.innerHTML = `<div class="chat-item-title">${esc(data.title || 'Untitled')}</div><div class="chat-item-meta">A9 · ${fmtDate(data.updatedAt?.toDate())}</div>`;
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'chat-del-btn';
+        delBtn.title = 'Delete chat';
+        delBtn.textContent = '×';
+        delBtn.onclick = (e) => deleteChat(e, d.id);
+
+        el.appendChild(info);
+        el.appendChild(delBtn);
         sidebar.appendChild(el);
       });
     } catch(e) { console.error(e); }
@@ -267,19 +344,23 @@
     document.querySelectorAll('.chat-item').forEach(el => el.classList.remove('active'));
     elRef.classList.add('active');
     container.scrollTop = container.scrollHeight;
+    window.toggleSidebar(false);
   }
 
   window.newChat = function() {
     currentChatId = null; msgHistory = [];
     document.getElementById('chatMessages').innerHTML = `<div class="chat-welcome" id="welcomeScreen"><div class="welcome-glyph">A9</div><div class="welcome-h">New Conversation</div><div class="welcome-p">Start typing below.</div></div>`;
     document.querySelectorAll('.chat-item').forEach(el => el.classList.remove('active'));
+    window.toggleSidebar(false);
   };
 
   function addMsg(role, content) {
     const container = document.getElementById('chatMessages');
     const row = document.createElement('div');
     row.className = `msg-row ${role}`;
-    row.innerHTML = `<div class="msg-avatar">${role === 'user' ? 'YOU' : 'A9'}</div><div class="msg-body"><div class="msg-bubble">${esc(content).replace(/\n/g,'<br>')}</div></div>`;
+    const bodyHtml = role === 'assistant' ? renderMarkdown(content) : esc(content).replace(/
+/g,'<br>');
+    row.innerHTML = `<div class="msg-avatar">${role === 'user' ? 'YOU' : 'A9'}</div><div class="msg-body"><div class="msg-bubble">${bodyHtml}</div></div>`;
     container.appendChild(row); container.scrollTop = container.scrollHeight;
   }
 
@@ -302,8 +383,8 @@
     container.appendChild(row); container.scrollTop = container.scrollHeight;
     return row.querySelector('.stream-bubble');
   }
-  function updateBubble(bubble, text) { bubble.innerHTML = esc(text).replace(/\n/g,'<br>') + '<span class="stream-cursor"></span>'; document.getElementById('chatMessages').scrollTop = 99999; }
-  function finalizeBubble(bubble, text) { bubble.innerHTML = esc(text).replace(/\n/g,'<br>'); }
+  function updateBubble(bubble, text) { bubble.innerHTML = renderMarkdown(text) + '<span class="stream-cursor"></span>'; document.getElementById('chatMessages').scrollTop = 99999; }
+  function finalizeBubble(bubble, text) { bubble.innerHTML = renderMarkdown(text); }
   function showErr(msg) {
     const el = document.createElement('div');
     el.style.cssText = 'text-align:center;font-size:0.82rem;color:#FF7B72;padding:10px;border:1px solid rgba(255,95,87,0.25);border-radius:8px;margin:8px auto;max-width:420px;';
