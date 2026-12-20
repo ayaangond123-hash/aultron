@@ -4,25 +4,34 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin — Aultron AI</title>
-<link rel="icon" type="image/svg+xml" href="/logo.png">
+<link rel="icon" type="image/png" href="/logo.png">
 <link rel="stylesheet" href="/css/global.css">
 <style>
-.admin-wrap { max-width: 1080px; margin: 0 auto; padding: 100px 24px 40px; }
-.admin-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:32px; flex-wrap:wrap; gap:16px; }
-.admin-title { font-family:'Space Grotesk',sans-serif; font-size:1.8rem; font-weight:700; }
-.admin-title span { color:var(--accent); }
-.stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin-bottom:36px; }
-.stat-card { background:var(--bg-2); border:1px solid var(--border-bright); border-radius:12px; padding:22px; }
-.stat-card-val { font-family:'Space Grotesk',sans-serif; font-size:2rem; font-weight:700; color:var(--accent); }
+.admin-wrap { max-width: 1120px; margin: 0 auto; padding: 108px 24px 48px; }
+.admin-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:28px; flex-wrap:wrap; gap:16px; }
+.admin-title { font-family:'Space Grotesk',sans-serif; font-size:1.85rem; font-weight:700; }
+.admin-title span { color:var(--lime); }
+.admin-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.search-input { background:var(--bg-2); border:1px solid var(--border-bright); color:var(--text); padding:8px 14px; border-radius:10px; font-size:0.84rem; outline:none; min-width:220px; }
+.search-input:focus { border-color:var(--lime); }
+.stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin-bottom:28px; }
+.stat-card { background:var(--bg-2); border:1px solid var(--border-bright); border-radius:14px; padding:22px; }
+.stat-card-val { font-family:'Space Grotesk',sans-serif; font-size:2rem; font-weight:700; color:var(--lime); }
 .stat-card-label { font-family:'JetBrains Mono',monospace; font-size:0.7rem; color:var(--text-muted); margin-top:4px; }
-.table-wrap { background:var(--bg-2); border:1px solid var(--border-bright); border-radius:12px; overflow-x:auto; }
+.table-wrap { background:var(--bg-2); border:1px solid var(--border-bright); border-radius:14px; overflow-x:auto; }
 table { width:100%; border-collapse:collapse; }
 th, td { padding:14px 16px; text-align:left; border-bottom:1px solid var(--border); font-size:0.84rem; }
 th { font-family:'JetBrains Mono',monospace; font-size:0.7rem; color:var(--text-muted); background:var(--bg-3); }
-.badge-free { background:var(--bg-4); color:var(--text-dim); padding:3px 8px; border-radius:6px; font-size:0.7rem; }
-.badge-pro { background:rgba(170,255,0,0.12); color:var(--accent); padding:3px 8px; border-radius:6px; font-size:0.7rem; font-weight:600; }
-.refresh-btn { background:var(--bg-3); border:1px solid var(--border-bright); color:var(--text); padding:8px 14px; border-radius:8px; cursor:pointer; }
-.refresh-btn:hover { border-color:var(--accent); color:var(--accent); }
+.badge-free { background:var(--bg-4); color:var(--text-dim); padding:4px 9px; border-radius:6px; font-family:'JetBrains Mono',monospace; font-size:0.68rem; }
+.badge-pro { background:rgba(170,255,0,0.12); color:var(--lime); border:1px solid rgba(170,255,0,0.28); padding:4px 9px; border-radius:6px; font-family:'JetBrains Mono',monospace; font-size:0.68rem; font-weight:600; }
+.refresh-btn { background:var(--bg-3); border:1px solid var(--border-bright); color:var(--text); padding:8px 14px; border-radius:10px; cursor:pointer; font-size:0.84rem; transition:all 0.15s; }
+.refresh-btn:hover { border-color:var(--lime); color:var(--lime); }
+.plan-btn { padding:6px 12px; border-radius:8px; font-family:'JetBrains Mono',monospace; font-size:0.7rem; font-weight:600; cursor:pointer; transition:all 0.15s; border:1px solid transparent; }
+.plan-btn.to-pro { background:rgba(170,255,0,0.12); color:var(--lime); border-color:rgba(170,255,0,0.3); }
+.plan-btn.to-pro:hover { background:var(--lime); color:#050507; }
+.plan-btn.to-free { background:rgba(255,42,95,0.1); color:#FF6B8B; border-color:rgba(255,42,95,0.3); }
+.plan-btn.to-free:hover { background:var(--red); color:#fff; }
+.plan-btn:disabled { opacity:0.4; cursor:not-allowed; }
 </style>
 </head>
 <body>
@@ -30,33 +39,42 @@ th { font-family:'JetBrains Mono',monospace; font-size:0.7rem; color:var(--text-
   <a href="/" class="nav-logo"><img src="/logo.png" onerror="this.src='/logo.svg'" alt="Aultron AI" class="nav-logo-img">AULTRON<span>.</span>AI</a>
   <div class="nav-links"><a href="/pages/chat.html">← Back to Chat</a></div>
 </nav></div>
+
 <div class="admin-wrap">
   <div class="admin-header">
     <div class="admin-title">Admin <span>Panel</span></div>
-    <button class="refresh-btn" onclick="loadAll()">↺ Refresh</button>
+    <div class="admin-actions">
+      <input type="text" id="searchInput" class="search-input" placeholder="Search name or email..." oninput="renderTable()">
+      <button class="refresh-btn" onclick="loadAll()">↺ Refresh</button>
+    </div>
   </div>
+
   <div class="stats-grid">
     <div class="stat-card"><div class="stat-card-val" id="totalUsers">—</div><div class="stat-card-label">TOTAL USERS</div></div>
     <div class="stat-card"><div class="stat-card-val" id="totalChats">—</div><div class="stat-card-label">TOTAL CHATS</div></div>
     <div class="stat-card"><div class="stat-card-val" id="proUsers">—</div><div class="stat-card-label">PRO USERS</div></div>
     <div class="stat-card"><div class="stat-card-val" id="todayUsers">—</div><div class="stat-card-label">NEW TODAY</div></div>
   </div>
+
   <div class="table-wrap">
     <table>
-      <thead><tr><th>NAME</th><th>EMAIL</th><th>PLAN</th><th>JOINED</th><th>CHATS</th></tr></thead>
-      <tbody id="usersTable"><tr><td colspan="5">Loading users...</td></tr></tbody>
+      <thead><tr><th>NAME</th><th>EMAIL</th><th>PLAN</th><th>JOINED</th><th>CHATS</th><th>ACTION</th></tr></thead>
+      <tbody id="usersTable"><tr><td colspan="6">Loading users...</td></tr></tbody>
     </table>
   </div>
 </div>
+
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-  import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { getFirestore, collection, getDocs, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
   import { firebaseConfig, ADMIN_EMAILS } from "/js/config.js";
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db = getFirestore(app);
+
+  let allUsers = [];
 
   function esc(t) {
     return String(t || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -88,26 +106,55 @@ th { font-family:'JetBrains Mono',monospace; font-size:0.7rem; color:var(--text-
         users.push({ ...data, id: userDoc.id, chatCount: chatsSnap.size });
       }
 
+      allUsers = users;
       document.getElementById('totalUsers').textContent = users.length;
       document.getElementById('totalChats').textContent = totalChats;
       document.getElementById('proUsers').textContent = proCount;
       document.getElementById('todayUsers').textContent = todayCount;
-
-      const tbody = document.getElementById('usersTable');
-      if (!users.length) { tbody.innerHTML = '<tr><td colspan="5">No users yet.</td></tr>'; return; }
-
-      tbody.innerHTML = users.map(u => {
-        const plan = u.plan === 'pro' ? 'pro' : 'free';
-        return `<tr>
-          <td>${esc(u.name || 'Unknown')}</td>
-          <td>${esc(u.email || '—')}</td>
-          <td><span class="badge-${plan}">${plan.toUpperCase()}</span></td>
-          <td>${esc(u.createdAt?.toDate().toLocaleDateString('en-IN') || '—')}</td>
-          <td>${u.chatCount}</td>
-        </tr>`;
-      }).join('');
+      renderTable();
     } catch(e) {
-      document.getElementById('usersTable').innerHTML = '<tr><td colspan="5">Error loading data. Check Firestore rules.</td></tr>';
+      document.getElementById('usersTable').innerHTML = '<tr><td colspan="6">Error loading data. Check Firestore rules.</td></tr>';
+    }
+  };
+
+  window.renderTable = function() {
+    const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+    const filtered = allUsers.filter(u =>
+      (u.name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q)
+    );
+
+    const tbody = document.getElementById('usersTable');
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="6">No matching users.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(u => {
+      const isPro = u.plan === 'pro';
+      const plan = isPro ? 'pro' : 'free';
+      const nextPlan = isPro ? 'free' : 'pro';
+      const btnClass = isPro ? 'to-free' : 'to-pro';
+      const btnLabel = isPro ? 'Set Free' : 'Make Pro';
+      return `<tr>
+        <td>${esc(u.name || 'Unknown')}</td>
+        <td>${esc(u.email || '—')}</td>
+        <td><span class="badge-${plan}">${plan.toUpperCase()}</span></td>
+        <td>${esc(u.createdAt?.toDate().toLocaleDateString('en-IN') || '—')}</td>
+        <td>${u.chatCount}</td>
+        <td><button class="plan-btn ${btnClass}" onclick="togglePlan('${esc(u.id)}', '${nextPlan}', this)">${btnLabel}</button></td>
+      </tr>`;
+    }).join('');
+  };
+
+  window.togglePlan = async function(uid, newPlan, btn) {
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+    try {
+      await updateDoc(doc(db, 'users', uid), { plan: newPlan });
+      await loadAll();
+    } catch(e) {
+      alert('Failed to update plan: ' + e.message);
+      btn.disabled = false;
     }
   };
 </script>
