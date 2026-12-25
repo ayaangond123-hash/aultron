@@ -3,159 +3,176 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin — Aultron AI</title>
 <link rel="icon" type="image/png" href="/logo.png">
+<title>Admin — Aultron AI</title>
 <link rel="stylesheet" href="/css/global.css">
 <style>
-.admin-wrap { max-width: 1120px; margin: 0 auto; padding: 108px 24px 48px; }
-.admin-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:28px; flex-wrap:wrap; gap:16px; }
-.admin-title { font-family:'Space Grotesk',sans-serif; font-size:1.85rem; font-weight:700; }
-.admin-title span { color:var(--lime); }
-.admin-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-.search-input { background:var(--bg-2); border:1px solid var(--border-bright); color:var(--text); padding:8px 14px; border-radius:10px; font-size:0.84rem; outline:none; min-width:220px; }
-.search-input:focus { border-color:var(--lime); }
-.stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin-bottom:28px; }
-.stat-card { background:var(--bg-2); border:1px solid var(--border-bright); border-radius:14px; padding:22px; }
-.stat-card-val { font-family:'Space Grotesk',sans-serif; font-size:2rem; font-weight:700; color:var(--lime); }
-.stat-card-label { font-family:'JetBrains Mono',monospace; font-size:0.7rem; color:var(--text-muted); margin-top:4px; }
-.table-wrap { background:var(--bg-2); border:1px solid var(--border-bright); border-radius:14px; overflow-x:auto; }
-table { width:100%; border-collapse:collapse; }
-th, td { padding:14px 16px; text-align:left; border-bottom:1px solid var(--border); font-size:0.84rem; }
-th { font-family:'JetBrains Mono',monospace; font-size:0.7rem; color:var(--text-muted); background:var(--bg-3); }
-.badge-free { background:var(--bg-4); color:var(--text-dim); padding:4px 9px; border-radius:6px; font-family:'JetBrains Mono',monospace; font-size:0.68rem; }
-.badge-pro { background:rgba(170,255,0,0.12); color:var(--lime); border:1px solid rgba(170,255,0,0.28); padding:4px 9px; border-radius:6px; font-family:'JetBrains Mono',monospace; font-size:0.68rem; font-weight:600; }
-.refresh-btn { background:var(--bg-3); border:1px solid var(--border-bright); color:var(--text); padding:8px 14px; border-radius:10px; cursor:pointer; font-size:0.84rem; transition:all 0.15s; }
-.refresh-btn:hover { border-color:var(--lime); color:var(--lime); }
-.plan-btn { padding:6px 12px; border-radius:8px; font-family:'JetBrains Mono',monospace; font-size:0.7rem; font-weight:600; cursor:pointer; transition:all 0.15s; border:1px solid transparent; }
-.plan-btn.to-pro { background:rgba(170,255,0,0.12); color:var(--lime); border-color:rgba(170,255,0,0.3); }
-.plan-btn.to-pro:hover { background:var(--lime); color:#050507; }
-.plan-btn.to-free { background:rgba(255,42,95,0.1); color:#FF6B8B; border-color:rgba(255,42,95,0.3); }
-.plan-btn.to-free:hover { background:var(--red); color:#fff; }
-.plan-btn:disabled { opacity:0.4; cursor:not-allowed; }
+  body { background:#050507; color:#F4F4F6; font-family:'Inter',sans-serif; margin:0; padding:24px; }
+  .wrap { max-width:1020px; margin:0 auto; }
+  .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; }
+  .top h1 { font-family:'Space Grotesk',sans-serif; font-size:1.4rem; margin:0; }
+  .back-btn { background:rgba(255,255,255,0.06); color:#fff; border:1px solid rgba(255,255,255,0.14); padding:8px 14px; border-radius:10px; text-decoration:none; font-size:0.84rem; }
+  .section { background:#0D0D12; border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:18px; margin-bottom:20px; overflow-x:auto; }
+  .section h2 { font-family:'Space Grotesk',sans-serif; font-size:1rem; margin:0 0 14px; color:var(--lime); }
+  table { width:100%; border-collapse:collapse; font-size:0.84rem; }
+  th, td { text-align:left; padding:10px 8px; border-bottom:1px solid rgba(255,255,255,0.06); }
+  th { color:#8E8E9B; font-family:'JetBrains Mono',monospace; font-size:0.72rem; }
+  .badge { font-family:'JetBrains Mono',monospace; font-size:0.7rem; padding:3px 8px; border-radius:99px; background:rgba(255,255,255,0.08); display:inline-block; }
+  .badge.pro { background:rgba(170,255,0,0.14); color:var(--lime); }
+  .badge.max { background:rgba(192,132,252,0.18); color:#C084FC; }
+  .badge.extender { background:rgba(56,189,248,0.16); color:#38BDF8; }
+  .btn { border:none; border-radius:7px; padding:5px 9px; font-size:0.72rem; font-weight:600; cursor:pointer; margin:2px 3px 2px 0; }
+  .btn-free { background:rgba(255,255,255,0.1); color:#fff; }
+  .btn-pro { background:var(--lime); color:#050507; }
+  .btn-max { background:#A855F7; color:#fff; }
+  .btn-ext { background:#0EA5E9; color:#fff; }
+  .btn-rej { background:rgba(255,42,95,0.2); color:#FF7B72; }
+  .empty { color:#7E7E8B; font-size:0.84rem; }
+  .meta-sub { color:#8E8E9B; font-size:0.72rem; font-family:'JetBrains Mono',monospace; }
 </style>
 </head>
 <body>
-<div class="nav-wrap"><nav class="nav">
-  <a href="/" class="nav-logo"><img src="/logo.png" onerror="this.src='/logo.svg'" alt="Aultron AI" class="nav-logo-img">AULTRON<span>.</span>AI</a>
-  <div class="nav-links"><a href="/pages/chat.html">← Back to Chat</a></div>
-</nav></div>
-
-<div class="admin-wrap">
-  <div class="admin-header">
-    <div class="admin-title">Admin <span>Panel</span></div>
-    <div class="admin-actions">
-      <input type="text" id="searchInput" class="search-input" placeholder="Search name or email..." oninput="renderTable()">
-      <button class="refresh-btn" onclick="loadAll()">↺ Refresh</button>
-    </div>
+<div class="wrap">
+  <div class="top">
+    <h1>AULTRON ADMIN</h1>
+    <a href="/pages/chat.html" class="back-btn">← Back to Chat</a>
   </div>
 
-  <div class="stats-grid">
-    <div class="stat-card"><div class="stat-card-val" id="totalUsers">—</div><div class="stat-card-label">TOTAL USERS</div></div>
-    <div class="stat-card"><div class="stat-card-val" id="totalChats">—</div><div class="stat-card-label">TOTAL CHATS</div></div>
-    <div class="stat-card"><div class="stat-card-val" id="proUsers">—</div><div class="stat-card-label">PRO USERS</div></div>
-    <div class="stat-card"><div class="stat-card-val" id="todayUsers">—</div><div class="stat-card-label">NEW TODAY</div></div>
+  <div class="section">
+    <h2>// PENDING UPGRADE REQUESTS (UPI)</h2>
+    <div id="reqList" class="empty">Loading...</div>
   </div>
 
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>NAME</th><th>EMAIL</th><th>PLAN</th><th>JOINED</th><th>CHATS</th><th>ACTION</th></tr></thead>
-      <tbody id="usersTable"><tr><td colspan="6">Loading users...</td></tr></tbody>
-    </table>
+  <div class="section">
+    <h2>// ALL USERS</h2>
+    <div id="userList" class="empty">Loading...</div>
   </div>
 </div>
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-  import { getFirestore, collection, getDocs, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { getFirestore, collection, getDocs, getDoc, doc, updateDoc, setDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
   import { firebaseConfig, ADMIN_EMAILS } from "/js/config.js";
+
+  const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+  const DAY_MS = 24 * 60 * 60 * 1000;
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db = getFirestore(app);
 
-  let allUsers = [];
-
-  function esc(t) {
-    return String(t || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  }
-
   onAuthStateChanged(auth, async user => {
-    if (!user) { window.location.href = '/pages/login.html'; return; }
-    if (!ADMIN_EMAILS.includes(user.email)) {
-      alert('Access denied! Admins only.');
+    if (!user || !ADMIN_EMAILS.includes(user.email)) {
       window.location.href = '/pages/chat.html';
       return;
     }
     await loadAll();
   });
 
-  window.loadAll = async function() {
-    try {
-      const usersSnap = await getDocs(collection(db, 'users'));
-      const users = [];
-      let totalChats = 0, proCount = 0, todayCount = 0;
-      const today = new Date(); today.setHours(0,0,0,0);
+  async function loadAll() {
+    await Promise.all([loadRequests(), loadUsers()]);
+  }
 
-      for (const userDoc of usersSnap.docs) {
-        const data = userDoc.data();
-        const chatsSnap = await getDocs(collection(db, 'users', userDoc.id, 'chats'));
-        totalChats += chatsSnap.size;
-        if (data.plan === 'pro') proCount++;
-        if (data.createdAt?.toDate() >= today) todayCount++;
-        users.push({ ...data, id: userDoc.id, chatCount: chatsSnap.size });
-      }
+  function timeLeft(ts) {
+    if (!ts) return '';
+    const diff = ts - Date.now();
+    if (diff <= 0) return 'expired';
+    const hrs = Math.ceil(diff / (60 * 60 * 1000));
+    if (hrs > 48) return `${Math.ceil(hrs / 24)}d left`;
+    return `${hrs}h left`;
+  }
 
-      allUsers = users;
-      document.getElementById('totalUsers').textContent = users.length;
-      document.getElementById('totalChats').textContent = totalChats;
-      document.getElementById('proUsers').textContent = proCount;
-      document.getElementById('todayUsers').textContent = todayCount;
-      renderTable();
-    } catch(e) {
-      document.getElementById('usersTable').innerHTML = '<tr><td colspan="6">Error loading data. Check Firestore rules.</td></tr>';
-    }
+  async function loadRequests() {
+    const box = document.getElementById('reqList');
+    const snap = await getDocs(query(collection(db, 'upgradeRequests'), orderBy('createdAt', 'desc')));
+    const pending = [];
+    snap.forEach(d => { if (d.data().status === 'pending') pending.push({ id: d.id, ...d.data() }); });
+    if (!pending.length) { box.innerHTML = '<div class="empty">No pending UPI requests.</div>'; return; }
+
+    box.innerHTML = `<table><thead><tr><th>USER</th><th>ITEM</th><th>UTR</th><th>ACTION</th></tr></thead><tbody>` +
+      pending.map(r => {
+        const dur = r.plan === 'extender' ? '24h · +10' : '30d';
+        return `<tr>
+          <td>${r.name || 'User'}<br><span class="meta-sub">${r.email || r.uid}</span></td>
+          <td><span class="badge ${r.plan}">${(r.plan || '').toUpperCase()} · ₹${r.amount} (${dur})</span></td>
+          <td style="font-family:monospace">${r.utr}</td>
+          <td>
+            <button class="btn btn-pro" onclick="approveReq('${r.id}','${r.uid}','${r.plan}')">Approve</button>
+            <button class="btn btn-rej" onclick="rejectReq('${r.id}')">Reject</button>
+          </td>
+        </tr>`;
+      }).join('') + `</tbody></table>`;
+  }
+
+  async function loadUsers() {
+    const box = document.getElementById('userList');
+    const snap = await getDocs(collection(db, 'users'));
+    if (snap.empty) { box.innerHTML = '<div class="empty">No users found.</div>'; return; }
+
+    const now = Date.now();
+    const rows = [];
+    snap.forEach(d => {
+      const u = d.data();
+      let plan = u.plan || 'free';
+      const planActive = plan !== 'free' && (!u.planExpiresAt || u.planExpiresAt > now);
+      if (!planActive) plan = 'free';
+
+      const extActive = u.extenderExpiresAt && u.extenderExpiresAt > now && (u.extenderBonus || 0) > 0;
+      const planInfo = plan !== 'free' && u.planExpiresAt ? `<div class="meta-sub">${timeLeft(u.planExpiresAt)}</div>` : '';
+      const extBadge = extActive ? `<span class="badge extender">+${u.extenderBonus} (${timeLeft(u.extenderExpiresAt)})</span>` : '';
+
+      rows.push(`<tr>
+        <td>${u.email || d.id}</td>
+        <td><span class="badge ${plan}">${plan.toUpperCase()}</span> ${extBadge}${planInfo}</td>
+        <td>${u.dailyCount || 0}</td>
+        <td>
+          <button class="btn btn-free" onclick="setPlan('${d.id}','free')">Free</button>
+          <button class="btn btn-pro" onclick="setPlan('${d.id}','pro')">Pro (30d)</button>
+          <button class="btn btn-max" onclick="setPlan('${d.id}','max')">Max (30d)</button>
+          <button class="btn btn-ext" onclick="addExtender('${d.id}')">+10 Ext (24h)</button>
+        </td>
+      </tr>`);
+    });
+    box.innerHTML = `<table><thead><tr><th>USER / UID</th><th>PLAN &amp; EXTENDER</th><th>TODAY</th><th>ACTIONS</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  }
+
+  window.setPlan = async function(uid, plan) {
+    const payload = plan === 'free'
+      ? { plan: 'free', planExpiresAt: null }
+      : { plan, planExpiresAt: Date.now() + MONTH_MS };
+    await setDoc(doc(db, 'users', uid), payload, { merge: true });
+    await loadAll();
   };
 
-  window.renderTable = function() {
-    const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
-    const filtered = allUsers.filter(u =>
-      (u.name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q)
-    );
-
-    const tbody = document.getElementById('usersTable');
-    if (!filtered.length) {
-      tbody.innerHTML = '<tr><td colspan="6">No matching users.</td></tr>';
-      return;
-    }
-
-    tbody.innerHTML = filtered.map(u => {
-      const isPro = u.plan === 'pro';
-      const plan = isPro ? 'pro' : 'free';
-      const nextPlan = isPro ? 'free' : 'pro';
-      const btnClass = isPro ? 'to-free' : 'to-pro';
-      const btnLabel = isPro ? 'Set Free' : 'Make Pro';
-      return `<tr>
-        <td>${esc(u.name || 'Unknown')}</td>
-        <td>${esc(u.email || '—')}</td>
-        <td><span class="badge-${plan}">${plan.toUpperCase()}</span></td>
-        <td>${esc(u.createdAt?.toDate().toLocaleDateString('en-IN') || '—')}</td>
-        <td>${u.chatCount}</td>
-        <td><button class="plan-btn ${btnClass}" onclick="togglePlan('${esc(u.id)}', '${nextPlan}', this)">${btnLabel}</button></td>
-      </tr>`;
-    }).join('');
+  window.addExtender = async function(uid) {
+    const ref = doc(db, 'users', uid);
+    const snap = await getDoc(ref);
+    const data = snap.exists() ? snap.data() : {};
+    const now = Date.now();
+    const currentBonus = (data.extenderExpiresAt && data.extenderExpiresAt > now)
+      ? Number(data.extenderBonus || 0)
+      : 0;
+    await setDoc(ref, {
+      extenderBonus: currentBonus + 10,
+      extenderExpiresAt: now + DAY_MS
+    }, { merge: true });
+    await loadAll();
   };
 
-  window.togglePlan = async function(uid, newPlan, btn) {
-    btn.disabled = true;
-    btn.textContent = 'Saving...';
-    try {
-      await updateDoc(doc(db, 'users', uid), { plan: newPlan });
-      await loadAll();
-    } catch(e) {
-      alert('Failed to update plan: ' + e.message);
-      btn.disabled = false;
+  window.approveReq = async function(reqId, uid, plan) {
+    if (plan === 'extender') {
+      await window.addExtender(uid);
+    } else {
+      await window.setPlan(uid, plan);
     }
+    await updateDoc(doc(db, 'upgradeRequests', reqId), { status: 'approved' });
+    await loadAll();
+  };
+
+  window.rejectReq = async function(reqId) {
+    await updateDoc(doc(db, 'upgradeRequests', reqId), { status: 'rejected' });
+    await loadAll();
   };
 </script>
 </body>

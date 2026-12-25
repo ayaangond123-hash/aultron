@@ -20,6 +20,7 @@
   <div class="a9-badge"><span class="a9-dot"></span>A9 ONLINE</div>
   <div class="topbar-right">
     <div class="msg-counter" id="msgCounter">20 left</div>
+    <button class="upgrade-pill-btn" id="upgradeTopBtn" onclick="openSubModal()">⚡ Plans</button>
     <button class="icon-btn" onclick="newChat()" title="New Chat">+</button>
     <button class="icon-btn" onclick="goAdmin()" title="Admin" id="adminBtn" style="display:none">⚙</button>
     <button class="icon-btn" onclick="doLogout()" title="Sign Out">↪</button>
@@ -74,13 +75,55 @@
   </div>
 </div>
 
+<!-- Subscription / UPI Upgrade Modal -->
+<div class="sub-overlay" id="subModal" onclick="if(event.target===this) closeSubModal()">
+  <div class="sub-modal">
+    <button class="sub-close" onclick="closeSubModal()">×</button>
+    <div class="sub-title">Upgrade Aultron AI</div>
+    <div class="sub-subtitle">Pick a monthly plan or 24-hour Extender, pay via UPI, and enter your 12-digit UTR.</div>
+
+    <div class="plan-grid">
+      <button class="plan-card active" id="planProCard" onclick="selectPlan('pro')">
+        <div class="plan-name">PRO <span class="plan-price">₹30/mo</span></div>
+        <div class="plan-desc">30 msgs / day · Monthly (30 days)</div>
+      </button>
+      <button class="plan-card" id="planMaxCard" onclick="selectPlan('max')">
+        <div class="plan-name">MAX <span class="plan-price">₹50/mo</span></div>
+        <div class="plan-desc">50 msgs / day · Monthly (30 days)</div>
+      </button>
+      <button class="plan-card full" id="planExtCard" onclick="selectPlan('extender')">
+        <div class="plan-name">EXTENDER <span class="plan-price">₹10 / 24 hrs</span></div>
+        <div class="plan-desc">+10 extra messages on top of your current limit · Valid for 24 hours</div>
+      </button>
+    </div>
+
+    <div class="qr-box">
+      <img src="/qr.png" alt="FamPay UPI QR Code">
+      <div class="upi-row">
+        <span id="upiText">8131876300@fam</span>
+        <button class="copy-upi-btn" onclick="copyUpi(this)">Copy UPI</button>
+      </div>
+    </div>
+
+    <input type="text" id="utrInput" class="utr-input" placeholder="Enter 12-digit UTR / Transaction ID" maxlength="32">
+    <button class="sub-submit" id="subSubmitBtn" onclick="submitUpgrade()">Submit ₹30 PRO (Monthly) Request</button>
+    <div class="sub-status" id="subStatus"></div>
+  </div>
+</div>
+
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
   import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, deleteDoc, getDoc, query, orderBy, serverTimestamp, limit } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
   import { firebaseConfig, BACKEND_URL, ADMIN_EMAILS } from "/js/config.js";
 
-  const FREE_LIMIT = 20;
+  const PLAN_LIMITS = { free: 20, pro: 30, max: 50 };
+  const PLAN_META = {
+    pro: { price: 30, label: 'PRO (Monthly)' },
+    max: { price: 50, label: 'MAX (Monthly)' },
+    extender: { price: 10, label: 'EXTENDER (24h)' }
+  };
+
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db = getFirestore(app);
@@ -90,13 +133,67 @@
   let currentChatId = null;
   let currentUser = null;
   let userPlan = 'free';
+  let extenderBonus = 0;
   let msgsToday = 0;
+  let selectedPlan = 'pro';
+
+  // --- Subscription Modal ---
+  window.openSubModal = function() {
+    document.getElementById('subModal').classList.add('open');
+    document.getElementById('subStatus').textContent = '';
+  };
+  window.closeSubModal = function() {
+    document.getElementById('subModal').classList.remove('open');
+  };
+  window.selectPlan = function(plan) {
+    selectedPlan = plan;
+    document.getElementById('planProCard').classList.toggle('active', plan === 'pro');
+    document.getElementById('planMaxCard').classList.toggle('active', plan === 'max');
+    document.getElementById('planExtCard').classList.toggle('active', plan === 'extender');
+    const meta = PLAN_META[plan];
+    document.getElementById('subSubmitBtn').textContent = `Submit ₹${meta.price} ${meta.label} Request`;
+  };
+  window.copyUpi = function(btn) {
+    navigator.clipboard.writeText('8131876300@fam').then(() => {
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy UPI'; }, 1500);
+    });
+  };
+  window.submitUpgrade = async function() {
+    if (!currentUser) return;
+    const utr = document.getElementById('utrInput').value.trim();
+    const status = document.getElementById('subStatus');
+    const btn = document.getElementById('subSubmitBtn');
+    if (utr.length < 8) {
+      status.style.color = '#FF7B72';
+      status.textContent = 'Please enter a valid UTR / Transaction ID.';
+      return;
+    }
+    btn.disabled = true;
+    try {
+      await addDoc(collection(db, 'upgradeRequests'), {
+        uid: currentUser.uid,
+        email: currentUser.email || '',
+        name: currentUser.displayName || 'User',
+        plan: selectedPlan,
+        amount: PLAN_META[selectedPlan].price,
+        utr,
+        status: 'pending',
+        createdAt: serverTimestamp()
+      });
+      document.getElementById('utrInput').value = '';
+      status.style.color = 'var(--lime)';
+      status.textContent = 'Request submitted! Activates right after verification.';
+    } catch (e) {
+      status.style.color = '#FF7B72';
+      status.textContent = 'Error submitting request: ' + e.message;
+    }
+    btn.disabled = false;
+  };
 
   // --- Voice Input (Web Speech API) ---
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let recognition = null;
-  let isRecording = false;
-  let baseText = '';
+  let recognition = null, isRecording = false, baseText = '';
 
   if (SpeechRec) {
     const micBtn = document.getElementById('micBtn');
@@ -105,33 +202,24 @@
     recognition.continuous = false;
     recognition.interimResults = true;
     recognition.lang = navigator.language || 'en-IN';
-
     recognition.onstart = () => {
       isRecording = true;
       micBtn.classList.add('recording');
-      micBtn.title = 'Stop listening';
       const input = document.getElementById('msgInput');
       baseText = input.value.trim();
       input.placeholder = 'Listening...';
     };
-
     recognition.onresult = (e) => {
       let transcript = '';
-      for (let i = 0; i < e.results.length; i++) {
-        transcript += e.results[i][0].transcript;
-      }
+      for (let i = 0; i < e.results.length; i++) transcript += e.results[i][0].transcript;
       const input = document.getElementById('msgInput');
       input.value = (baseText ? baseText + ' ' : '') + transcript;
       window.autoResize(input);
     };
-
     recognition.onerror = (e) => {
-      if (e.error === 'not-allowed') {
-        showErr('⚠ Microphone permission blocked. Allow mic access in browser settings.');
-      }
+      if (e.error === 'not-allowed') showErr('⚠ Microphone permission blocked.');
       stopVoice();
     };
-
     recognition.onend = () => stopVoice();
   }
 
@@ -139,41 +227,26 @@
     isRecording = false;
     const micBtn = document.getElementById('micBtn');
     const input = document.getElementById('msgInput');
-    if (micBtn) {
-      micBtn.classList.remove('recording');
-      micBtn.title = 'Voice Input';
-    }
-    if (input && !input.disabled) {
-      input.placeholder = 'Message A9...';
-    }
+    if (micBtn) micBtn.classList.remove('recording');
+    if (input && !input.disabled) input.placeholder = 'Message A9...';
   }
-
   window.toggleVoice = function() {
-    if (!recognition) return;
-    const input = document.getElementById('msgInput');
-    if (input.disabled) return;
-    if (isRecording) {
-      recognition.stop();
-    } else {
-      try { recognition.start(); } catch {}
-    }
+    if (!recognition || document.getElementById('msgInput').disabled) return;
+    if (isRecording) recognition.stop();
+    else { try { recognition.start(); } catch {} }
   };
 
   function esc(t) {
     return String(t || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
 
-  // XSS-safe Markdown + Code Block Renderer
   function renderMarkdown(raw) {
     const blocks = [];
     let text = String(raw || '').replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
       const idx = blocks.length;
-      const safeLang = esc(lang || 'code');
-      const safeCode = esc(code.replace(/\n$/, ''));
-      blocks.push(`<div class="code-block"><div class="code-header"><span>${safeLang}</span><button class="copy-code-btn" onclick="copyCode(this)">Copy</button></div><pre><code>${safeCode}</code></pre></div>`);
+      blocks.push(`<div class="code-block"><div class="code-header"><span>${esc(lang || 'code')}</span><button class="copy-code-btn" onclick="copyCode(this)">Copy</button></div><pre><code>${esc(code.replace(/\n$/, ''))}</code></pre></div>`);
       return `@@CODEBLOCK_${idx}@@`;
     });
-
     text = esc(text);
     text = text.replace(/`([^`\n]+)`/g, '<code class="inline-code">$1</code>');
     text = text.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
@@ -184,10 +257,7 @@
     text = text.replace(/^(?:[-*]) (.+)$/gm, '<li>$1</li>');
     text = text.replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>').replace(/<\/ul>\s*<ul>/g, '');
     text = text.replace(/\n/g, '<br>');
-
-    blocks.forEach((html, i) => {
-      text = text.replace(`@@CODEBLOCK_${i}@@`, html);
-    });
+    blocks.forEach((html, i) => { text = text.replace(`@@CODEBLOCK_${i}@@`, html); });
     return text;
   }
 
@@ -207,13 +277,23 @@
     bd.classList.toggle('open', open);
   };
 
+  function getDailyLimit() { return (PLAN_LIMITS[userPlan] || 20) + extenderBonus; }
+
   async function refreshUserQuota() {
     if (!currentUser) return;
     try {
       const snap = await getDoc(doc(db, 'users', currentUser.uid));
       if (snap.exists()) {
         const data = snap.data();
-        userPlan = data.plan || 'free';
+        const now = Date.now();
+        let plan = PLAN_LIMITS[data.plan] ? data.plan : 'free';
+        if (plan !== 'free' && data.planExpiresAt && now > data.planExpiresAt) plan = 'free';
+        userPlan = plan;
+
+        extenderBonus = (data.extenderExpiresAt && now < data.extenderExpiresAt)
+          ? Number(data.extenderBonus || 0)
+          : 0;
+
         const today = new Date().toISOString().slice(0, 10);
         msgsToday = data.lastMessageDate === today ? (data.dailyCount || 0) : 0;
       }
@@ -223,24 +303,28 @@
 
   function updateCounter() {
     const counter = document.getElementById('msgCounter');
-    if (!counter) return;
-    if (userPlan === 'pro') { counter.textContent = '∞ PRO'; counter.className = 'msg-counter'; return; }
-    const remaining = Math.max(0, FREE_LIMIT - msgsToday);
-    counter.textContent = `${remaining} left`;
-    counter.className = 'msg-counter' + (remaining <= 5 ? ' danger' : remaining <= 10 ? ' warning' : '');
+    const limit = getDailyLimit();
+    const remaining = Math.max(0, limit - msgsToday);
+    if (counter) {
+      const tag = userPlan === 'free' ? '' : `${userPlan.toUpperCase()} · `;
+      const ext = extenderBonus > 0 ? ` (+${extenderBonus})` : '';
+      counter.textContent = `${tag}${remaining}/${limit}${ext} left`;
+      counter.className = 'msg-counter' + (remaining <= 5 ? ' danger' : remaining <= 10 ? ' warning' : '');
+    }
   }
 
   function showLimitWall() {
     const container = document.getElementById('chatMessages');
     const welcome = document.getElementById('welcomeScreen');
     if (welcome) welcome.remove();
+    const limit = getDailyLimit();
     if (!document.querySelector('.limit-wall')) {
       const wall = document.createElement('div');
       wall.className = 'limit-wall';
       wall.innerHTML = `
         <h3>⚡ Daily Limit Reached</h3>
-        <p>You've used all 20 free messages for today. Resets at midnight UTC.</p>
-        <button class="upgrade-btn" onclick="alert('Pro plan coming soon!')">Upgrade to Pro →</button>
+        <p>You've used all ${limit} messages for today. Upgrade monthly or grab the ₹10 Extender (+10 for 24h).</p>
+        <button class="upgrade-btn" onclick="openSubModal()">Upgrade / Add Extender →</button>
       `;
       container.appendChild(wall);
     }
@@ -252,11 +336,9 @@
   onAuthStateChanged(auth, async user => {
     if (!user) { window.location.href = '/pages/login.html'; return; }
     currentUser = user;
-    if (ADMIN_EMAILS.includes(user.email)) {
-      document.getElementById('adminBtn').style.display = 'flex';
-    }
+    if (ADMIN_EMAILS.includes(user.email)) document.getElementById('adminBtn').style.display = 'flex';
     await refreshUserQuota();
-    if (userPlan === 'free' && msgsToday >= FREE_LIMIT) showLimitWall();
+    if (msgsToday >= getDailyLimit()) showLimitWall();
     const el = document.querySelector('.welcome-h');
     if (el) el.textContent = `Hey ${(user.displayName || 'there')}!`;
     await loadHistory();
@@ -265,7 +347,7 @@
   window.sendMessage = async function() {
     if (isLoading) return;
     if (isRecording && recognition) recognition.stop();
-    if (userPlan === 'free' && msgsToday >= FREE_LIMIT) { showLimitWall(); return; }
+    if (msgsToday >= getDailyLimit()) { showLimitWall(); return; }
 
     const input = document.getElementById('msgInput');
     const text = input.value.trim();
@@ -292,13 +374,12 @@
 
       if (res.status === 429) {
         removeEl(typingId);
-        msgsToday = FREE_LIMIT;
+        msgsToday = getDailyLimit();
         updateCounter();
         showLimitWall();
         isLoading = false;
         return;
       }
-
       if (!res.ok) {
         const e = await res.json().catch(() => ({}));
         throw new Error(e.error || `Error ${res.status}`);
@@ -320,8 +401,7 @@
           const data = line.slice(6).trim();
           if (data === '[DONE]') break;
           try {
-            const json = JSON.parse(data);
-            const delta = json.choices?.[0]?.delta?.content;
+            const delta = JSON.parse(data).choices?.[0]?.delta?.content;
             if (delta) { fullText += delta; updateBubble(bubble, fullText); }
           } catch {}
         }
@@ -331,19 +411,16 @@
       msgHistory.push({ role: 'assistant', content: fullText });
 
       await refreshUserQuota();
-      if (userPlan === 'free' && msgsToday >= FREE_LIMIT) showLimitWall();
+      if (msgsToday >= getDailyLimit()) showLimitWall();
       await saveChat(text);
       await loadHistory();
-
     } catch(err) {
       removeEl(typingId);
       showErr('⚠ ' + err.message);
     }
 
     isLoading = false;
-    if (userPlan === 'pro' || msgsToday < FREE_LIMIT) {
-      document.getElementById('sendBtn').disabled = false;
-    }
+    if (msgsToday < getDailyLimit()) document.getElementById('sendBtn').disabled = false;
     document.getElementById('msgInput').focus();
   };
 
@@ -387,20 +464,15 @@
         const el = document.createElement('div');
         el.className = 'chat-item' + (d.id === currentChatId ? ' active' : '');
         el.onclick = () => loadChat(d.id, data, el);
-
         const info = document.createElement('div');
         info.className = 'chat-item-info';
         info.innerHTML = `<div class="chat-item-title">${esc(data.title || 'Untitled')}</div><div class="chat-item-meta">A9 · ${fmtDate(data.updatedAt?.toDate())}</div>`;
-
         const delBtn = document.createElement('button');
         delBtn.className = 'chat-del-btn';
         delBtn.title = 'Delete chat';
         delBtn.textContent = '×';
         delBtn.onclick = (e) => deleteChat(e, d.id);
-
-        el.appendChild(info);
-        el.appendChild(delBtn);
-        sidebar.appendChild(el);
+        el.appendChild(info); el.appendChild(delBtn); sidebar.appendChild(el);
       });
     } catch(e) { console.error(e); }
   }
@@ -431,7 +503,6 @@
     row.innerHTML = `<div class="msg-avatar">${role === 'user' ? 'YOU' : 'A9'}</div><div class="msg-body"><div class="msg-bubble">${bodyHtml}</div></div>`;
     container.appendChild(row); container.scrollTop = container.scrollHeight;
   }
-
   function addTyping() {
     const container = document.getElementById('chatMessages');
     const id = 'typing_' + Date.now();
@@ -441,7 +512,6 @@
     container.appendChild(row); container.scrollTop = container.scrollHeight;
     return id;
   }
-
   function removeEl(id) { const el = document.getElementById(id); if (el) el.remove(); }
   function makeBubble() {
     const container = document.getElementById('chatMessages');
