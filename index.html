@@ -3,87 +3,466 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Aultron AI — A9 Intelligence</title>
 <link rel="icon" type="image/png" href="/logo.png">
+<title>Aultron AI — Meet A9</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/global.css">
-<link rel="stylesheet" href="/css/landing.css">
-<link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#9333EA">
+<style>
+  :root {
+    --bg: #050507;
+    --bg-2: #0D0D12;
+    --bg-3: #14141D;
+    --border: rgba(255,255,255,0.08);
+    --border-bright: rgba(255,255,255,0.18);
+    --text: #F4F4F6;
+    --text-dim: #C5C5D2;
+    --text-muted: #8E8E9B;
+    --lime: #AAFF00;
+    --purple: #A855F7;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* Navbar */
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    height: 66px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+    background: rgba(5, 5, 7, 0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: #fff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 1.08rem;
+    letter-spacing: 0.06em;
+  }
+  .nav-brand img { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; }
+  .nav-brand span { color: var(--lime); }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+  }
+  .nav-links a {
+    color: var(--text-dim);
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 500;
+    transition: color 0.15s;
+  }
+  .nav-links a:hover { color: var(--lime); }
+  .nav-cta {
+    background: var(--lime) !important;
+    color: #050507 !important;
+    font-weight: 700 !important;
+    padding: 8px 16px;
+    border-radius: 99px;
+    font-size: 0.84rem !important;
+  }
+
+  /* Hero */
+  .hero {
+    padding: 96px 20px 80px;
+    text-align: center;
+    background: radial-gradient(circle at 50% 0%, rgba(168, 85, 247, 0.18), transparent 55%);
+  }
+  .hero-wrap { max-width: 780px; margin: 0 auto; }
+  .hero-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--lime);
+    background: rgba(170, 255, 0, 0.08);
+    border: 1px solid rgba(170, 255, 0, 0.28);
+    padding: 6px 14px;
+    border-radius: 99px;
+    margin-bottom: 22px;
+  }
+  .hero-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--lime);
+    box-shadow: 0 0 8px var(--lime);
+  }
+  .hero h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(2.2rem, 6vw, 3.8rem);
+    font-weight: 700;
+    line-height: 1.08;
+    margin: 0 0 18px;
+    letter-spacing: -0.02em;
+  }
+  .hero h1 span { color: var(--lime); }
+  .hero p {
+    font-size: clamp(0.95rem, 2vw, 1.1rem);
+    color: var(--text-muted);
+    max-width: 580px;
+    margin: 0 auto 30px;
+    line-height: 1.65;
+  }
+  .hero-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .btn-primary {
+    background: var(--lime);
+    color: #050507;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 0.92rem;
+    padding: 13px 26px;
+    border-radius: 99px;
+    transition: transform 0.15s, opacity 0.15s;
+  }
+  .btn-primary:hover { transform: translateY(-2px); opacity: 0.92; }
+  .btn-secondary {
+    background: rgba(255,255,255,0.06);
+    color: #fff;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.92rem;
+    padding: 13px 24px;
+    border-radius: 99px;
+    border: 1px solid var(--border-bright);
+    transition: border-color 0.15s;
+  }
+  .btn-secondary:hover { border-color: var(--lime); }
+
+  /* Features */
+  .section {
+    padding: 76px 20px;
+    border-top: 1px solid var(--border);
+  }
+  .wrap { max-width: 1020px; margin: 0 auto; text-align: center; }
+  .sec-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--lime);
+    letter-spacing: 0.1em;
+    margin-bottom: 10px;
+  }
+  .sec-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(1.7rem, 4vw, 2.35rem);
+    font-weight: 700;
+    margin: 0 0 10px;
+  }
+  .sec-sub {
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    margin: 0 0 38px;
+  }
+
+  .feat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    text-align: left;
+  }
+  .f-card {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+  }
+  .f-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(168, 85, 247, 0.16);
+    border: 1px solid rgba(192, 132, 252, 0.3);
+    color: var(--lime);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-bottom: 14px;
+  }
+  .f-card h3 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1rem;
+    margin: 0 0 6px;
+  }
+  .f-card p {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    line-height: 1.55;
+    margin: 0;
+  }
+
+  /* Pricing */
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    text-align: left;
+  }
+  .p-card {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .p-card:hover { transform: translateY(-4px); border-color: var(--border-bright); }
+  .p-card-pop {
+    border-color: rgba(170,255,0,0.45);
+    background: linear-gradient(180deg, rgba(170,255,0,0.07), #0D0D12 55%);
+  }
+  .p-card-max {
+    border-color: rgba(168,85,247,0.4);
+    background: linear-gradient(180deg, rgba(168,85,247,0.09), #0D0D12 55%);
+  }
+  .p-badge {
+    display: inline-block;
+    align-self: flex-start;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.66rem;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 99px;
+    background: rgba(255,255,255,0.08);
+    color: #B5B5C3;
+    margin-bottom: 14px;
+  }
+  .p-badge-lime { background: rgba(170,255,0,0.16); color: var(--lime); }
+  .p-badge-purple { background: rgba(168,85,247,0.2); color: #C084FC; }
+
+  .p-name { font-family: 'Space Grotesk', sans-serif; font-size: 1.25rem; font-weight: 700; color: #fff; }
+  .p-price { font-family: 'Space Grotesk', sans-serif; font-size: 2.1rem; font-weight: 700; color: #fff; margin: 8px 0 4px; }
+  .p-price span { font-size: 0.85rem; font-weight: 400; color: var(--text-muted); margin-left: 4px; }
+  .p-limit { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--lime); margin-bottom: 18px; }
+  .p-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 22px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    font-size: 0.86rem;
+    color: var(--text-dim);
+  }
+  .p-list li::before { content: "✓ "; color: var(--lime); font-weight: 700; }
+
+  .p-btn {
+    display: block;
+    text-align: center;
+    text-decoration: none;
+    padding: 11px 16px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.86rem;
+    transition: opacity 0.15s;
+  }
+  .p-btn:hover { opacity: 0.9; }
+  .p-btn-ghost { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.14); }
+  .p-btn-lime { background: var(--lime); color: #050507; }
+  .p-btn-purple { background: var(--purple); color: #fff; }
+
+  .extender-banner {
+    margin-top: 20px;
+    background: linear-gradient(90deg, rgba(14,165,233,0.12), rgba(170,255,0,0.08));
+    border: 1px solid rgba(56,189,248,0.32);
+    border-radius: 16px;
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    text-align: left;
+  }
+  .ext-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #38BDF8;
+    letter-spacing: 0.06em;
+  }
+  .ext-info h3 { font-family: 'Space Grotesk', sans-serif; font-size: 1.15rem; color: #fff; margin: 4px 0; }
+  .ext-info p { font-size: 0.86rem; color: var(--text-dim); margin: 0; }
+  .ext-cta { flex-shrink: 0; padding: 11px 20px; }
+
+  /* Footer */
+  .footer {
+    border-top: 1px solid var(--border);
+    padding: 28px 20px;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Mobile */
+  @media (max-width: 900px) {
+    .feat-grid { grid-template-columns: repeat(2, 1fr); }
+    .pricing-grid { grid-template-columns: 1fr; gap: 14px; }
+    .extender-banner { flex-direction: column; align-items: stretch; padding: 18px; }
+  }
+  @media (max-width: 600px) {
+    .nav { padding: 0 14px; height: 58px; }
+    .nav-brand { font-size: 0.94rem; }
+    .nav-links { gap: 12px; }
+    .nav-links a.hide-sm { display: none; }
+    .nav-cta { padding: 7px 12px; font-size: 0.78rem !important; }
+    .hero { padding: 64px 16px 54px; }
+    .section { padding: 54px 14px; }
+    .feat-grid { grid-template-columns: 1fr; }
+  }
+</style>
 </head>
 <body>
-<div class="nav-wrap">
-  <nav class="nav">
-    <a href="/" class="nav-logo">
-      <img src="/logo.png" onerror="this.src='/logo.svg'" alt="Aultron AI" class="nav-logo-img">
-      AULTRON<span>.</span>AI
-    </a>
-    <div class="nav-links">
-      <a href="#preview">A9 Engine</a>
-      <a href="#features">Security</a>
-      <a href="/pages/login.html">Sign In</a>
-      <a href="/pages/signup.html" class="nav-cta">Launch A9</a>
-    </div>
-  </nav>
-</div>
 
-<section class="hero">
-  <div class="hero-mega-text">AULTRON</div>
-  <div class="orb-stage">
-    <canvas id="orbCanvas"></canvas>
-    <div class="hud-card hud-tl">A9 CORE<span>● ONLINE</span></div>
-    <div class="hud-card hud-tr purple">NEURAL STREAM<span>REAL-TIME</span></div>
-    <div class="hud-card hud-bl red">TOKEN SHIELD<span>LOCKED</span></div>
-    <div class="hud-card hud-br">QUOTA SYNC<span>ACTIVE</span></div>
+<nav class="nav">
+  <a href="/" class="nav-brand">
+    <img src="/logo.png" onerror="this.src='/logo.svg'" alt="Aultron AI">
+    AULTRON<span>.</span>AI
+  </a>
+  <div class="nav-links">
+    <a href="#features" class="hide-sm">Features</a>
+    <a href="#pricing">Pricing</a>
+    <a href="/pages/login.html">Login</a>
+    <a href="/pages/chat.html" class="nav-cta">Launch A9 →</a>
   </div>
-  <div class="hero-bottom">
-    <div class="hero-bl-copy">Aultron AI automates reasoning, accelerates coding, and delivers instant answers with our A9 engine.</div>
+</nav>
+
+<header class="hero">
+  <div class="hero-wrap">
+    <div class="hero-pill"><span class="hero-dot"></span>A9 ENGINE ONLINE</div>
+    <h1>Meet <span>A9</span> — Your Fast, Intelligent AI Assistant.</h1>
+    <p>Ask anything, write clean code, brainstorm ideas, or speak hands-free with live voice input. Built for speed on both PC and phones.</p>
     <div class="hero-actions">
-      <a href="/pages/signup.html" class="btn-primary">Start Free →</a>
-      <a href="/pages/login.html" class="btn-outline">Sign In</a>
+      <a href="/pages/chat.html" class="btn-primary">Start Chatting Free →</a>
+      <a href="#pricing" class="btn-secondary">View Pricing</a>
     </div>
-    <div class="hero-br-copy">Advanced Infrastructure<span>For Intelligent Systems</span></div>
+  </div>
+</header>
+
+<section id="features" class="section">
+  <div class="wrap">
+    <div class="sec-tag">// CAPABILITIES</div>
+    <h2 class="sec-title">Everything You Need in One Workspace</h2>
+    <p class="sec-sub">Fast streaming answers, clean formatting, and zero bloat.</p>
+
+    <div class="feat-grid">
+      <div class="f-card">
+        <div class="f-icon">A9</div>
+        <h3>Real-Time Streaming</h3>
+        <p>Instant token-by-token responses powered by the A9 engine with automatic fallback reliability.</p>
+      </div>
+      <div class="f-card">
+        <div class="f-icon">🎙</div>
+        <h3>Live Voice Input</h3>
+        <p>Tap the mic and speak naturally — your prompt transcribes in real time right into the chat bar.</p>
+      </div>
+      <div class="f-card">
+        <div class="f-icon">&lt;/&gt;</div>
+        <h3>Markdown &amp; Code</h3>
+        <p>Formatted headings, lists, and syntax-clean code blocks with one-click Copy buttons.</p>
+      </div>
+      <div class="f-card">
+        <div class="f-icon">☁</div>
+        <h3>Synced History</h3>
+        <p>Every conversation is saved securely to your account across desktop and mobile.</p>
+      </div>
+    </div>
   </div>
 </section>
 
-<section class="preview-section" id="preview">
-  <div class="pill-badge"><b>NEW</b> A9 v4.1 Secured Engine Live</div>
-  <h2 class="preview-title">Think faster with <span>Aultron A9.</span></h2>
-  <p class="preview-sub">Real-time streaming responses, cloud-synced chat history, and hardened authentication in one sleek workspace.</p>
-  <div class="app-frame">
-    <div class="frame-bar">
-      <span class="f-dot r"></span><span class="f-dot y"></span><span class="f-dot g"></span>
-      <span class="frame-url">aultron.ai / chat</span>
-    </div>
-    <div class="frame-body">
-      <div class="frame-side">
-        <div class="frame-nav-item active">⚡ A9 Chat</div>
-        <div class="frame-nav-item">◎ Saved History</div>
-        <div class="frame-nav-item">🔒 Token Auth</div>
-        <div class="frame-nav-item">⚙ Admin Panel</div>
-      </div>
-      <div class="frame-chat">
-        <div class="f-msg-user">What can Aultron A9 do?</div>
-        <div class="f-msg-ai"><span class="f-tag">A9 · AULTRON AI</span><span id="typedText"></span></div>
-      </div>
-    </div>
-  </div>
-</section>
+<section id="pricing" class="section">
+  <div class="wrap">
+    <div class="sec-tag">// PRICING</div>
+    <h2 class="sec-title">Simple, Pocket-Friendly Plans</h2>
+    <p class="sec-sub">Start free with A9. Upgrade anytime via direct UPI — zero hidden fees.</p>
 
-<section class="features" id="features">
-  <div class="features-grid">
-    <div class="feat-card" data-reveal><div class="feat-icon">A9</div><h3>A9 Core Engine</h3><p>Fast, sharp responses for coding, studying, writing, and complex problem solving.</p></div>
-    <div class="feat-card" data-reveal><div class="feat-icon">▶</div><h3>Live Streaming</h3><p>Responses stream token-by-token in real time with zero lag.</p></div>
-    <div class="feat-card" data-reveal><div class="feat-icon">🔒</div><h3>Hardened Security</h3><p>Firebase ID token verification, strict CORS, rate limiting, and locked Firestore rules.</p></div>
-    <div class="feat-card" data-reveal><div class="feat-icon">◎</div><h3>Cloud Sync</h3><p>Your conversations stay private and synced across desktop and mobile.</p></div>
+    <div class="pricing-grid">
+      <div class="p-card">
+        <div class="p-badge">STARTER</div>
+        <div class="p-name">FREE</div>
+        <div class="p-price">₹0<span>/forever</span></div>
+        <div class="p-limit">20 messages / day</div>
+        <ul class="p-list">
+          <li>Full A9 AI access</li>
+          <li>Voice input &amp; Markdown</li>
+          <li>Saved chat history</li>
+        </ul>
+        <a href="/pages/chat.html" class="p-btn p-btn-ghost">Start Free →</a>
+      </div>
+
+      <div class="p-card p-card-pop">
+        <div class="p-badge p-badge-lime">MOST POPULAR</div>
+        <div class="p-name">PRO</div>
+        <div class="p-price">₹30<span>/month</span></div>
+        <div class="p-limit">30 messages / day · 30 days</div>
+        <ul class="p-list">
+          <li>Everything in Free</li>
+          <li>+10 extra daily messages</li>
+          <li>Direct UPI activation</li>
+        </ul>
+        <a href="/pages/chat.html" class="p-btn p-btn-lime">Upgrade to Pro →</a>
+      </div>
+
+      <div class="p-card p-card-max">
+        <div class="p-badge p-badge-purple">POWER USER</div>
+        <div class="p-name">MAX</div>
+        <div class="p-price">₹50<span>/month</span></div>
+        <div class="p-limit">50 messages / day · 30 days</div>
+        <ul class="p-list">
+          <li>Everything in Pro</li>
+          <li>Highest daily message limit</li>
+          <li>Direct UPI activation</li>
+        </ul>
+        <a href="/pages/chat.html" class="p-btn p-btn-purple">Upgrade to Max →</a>
+      </div>
+    </div>
+
+    <div class="extender-banner">
+      <div class="ext-info">
+        <span class="ext-pill">⚡ 24-HOUR BOOST</span>
+        <h3>EXTENDER — ₹10 / 24 hrs</h3>
+        <p>Hit your daily limit? Add <strong>+10 extra messages</strong> on top of any plan for 24 hours. Stackable anytime.</p>
+      </div>
+      <a href="/pages/chat.html" class="p-btn p-btn-lime ext-cta">Get Extender →</a>
+    </div>
   </div>
 </section>
 
 <footer class="footer">
-  <div class="footer-logo">AULTRON<span>.</span>AI</div>
-  <div class="footer-links"><a href="/pages/login.html">Sign In</a><a href="/pages/signup.html">Sign Up</a></div>
-  <div class="footer-copy">© 2026 Aultron AI · Powered by A9</div>
+  © 2026 AULTRON AI · POWERED BY A9
 </footer>
-<script src="/js/landing.js"></script>
-<script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); }); }</script>
+
 </body>
 </html>
