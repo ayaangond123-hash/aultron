@@ -121,6 +121,7 @@
   .topbar-right { gap:6px; }
   .msg-counter { font-size:0.66rem; }
   .upgrade-pill-btn { padding:5px 9px; font-size:0.66rem; }
+  .install-pill-btn { padding:5px 8px; font-size:0.66rem; }
   .icon-btn { width:32px; height:32px; font-size:0.88rem; border-radius:9px; }
 
   .sidebar { position:fixed; top:56px; bottom:0; left:0; width:min(82vw, 280px); transform:translateX(-100%); transition:transform 0.22s ease; box-shadow:12px 0 40px rgba(0,0,0,0.75); }
@@ -161,3 +162,108 @@
   .plan-grid { grid-template-columns:1fr; }
   .plan-card.full { grid-column:span 1; }
 }
+
+/* Install App Button */
+.install-pill-btn {
+  display:none;
+  background:rgba(147,51,234,0.16);
+  color:#E9D5FF;
+  border:1px solid rgba(192,132,252,0.4);
+  border-radius:99px;
+  padding:5px 11px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.7rem;
+  font-weight:700;
+  cursor:pointer;
+  transition:all 0.15s;
+  white-space:nowrap;
+}
+.install-pill-btn:hover { background:var(--purple); color:#fff; border-color:var(--purple); }
+.install-pill-btn.visible { display:inline-flex; align-items:center; gap:5px; }
+
+/* Sidebar Skeleton Loaders */
+.skeleton-item {
+  padding:10px 12px;
+  border-radius:10px;
+  background:var(--bg-3);
+  border:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+}
+.skeleton-line {
+  height:10px;
+  border-radius:6px;
+  background:linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.04) 75%);
+  background-size:200% 100%;
+  animation:shimmer 1.35s infinite linear;
+}
+.skeleton-line.short { width:52%; height:8px; }
+@keyframes shimmer { 0% { background-position:200% 0; } 100% { background-position:-200% 0; } }
+
+/* Sidebar Usage Dashboard */
+.usage-card {
+  margin:10px;
+  padding:12px;
+  border-radius:12px;
+  background:var(--bg-3);
+  border:1px solid var(--border-bright);
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  flex-shrink:0;
+}
+.usage-top { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+.usage-plan-badge {
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.66rem;
+  font-weight:700;
+  padding:3px 8px;
+  border-radius:99px;
+  background:rgba(170,255,0,0.12);
+  color:var(--lime);
+  border:1px solid rgba(170,255,0,0.3);
+}
+.usage-count {
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.7rem;
+  color:var(--text-dim);
+}
+.usage-bar-track {
+  width:100%;
+  height:6px;
+  border-radius:99px;
+  background:rgba(255,255,255,0.08);
+  overflow:hidden;
+}
+.usage-bar-fill {
+  height:100%;
+  width:0%;
+  border-radius:99px;
+  background:var(--lime);
+  transition:width 0.3s ease, background 0.3s ease;
+}
+.usage-bar-fill.warning { background:#FFBD2E; }
+.usage-bar-fill.danger { background:var(--red); }
+.usage-meta {
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.66rem;
+  color:var(--text-muted);
+  display:flex;
+  justify-content:space-between;
+  gap:6px;
+}
+.usage-upgrade-btn {
+  width:100%;
+  background:rgba(170,255,0,0.12);
+  color:var(--lime);
+  border:1px solid rgba(170,255,0,0.32);
+  border-radius:8px;
+  padding:7px 10px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.7rem;
+  font-weight:700;
+  cursor:pointer;
+  transition:all 0.15s;
+}
+.usage-upgrade-btn:hover { background:var(--lime); color:#050507; }
