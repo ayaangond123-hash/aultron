@@ -80,9 +80,9 @@
       <div class="chat-welcome" id="welcomeScreen">
         <div class="welcome-glyph">A9</div>
         <div class="welcome-h">AULTRON AI</div>
-        <div class="welcome-p">Chat fast, reason deeply, analyze photos/PDFs/code, or generate AI art.</div>
+        <div class="welcome-p">Chat fast, search the live web, analyze photos/PDFs/code, or generate AI art.</div>
         <div class="welcome-chips">
-          <div class="w-chip" onclick="quickMsg('Explain quantum computing simply')">Explain quantum computing</div>
+          <div class="w-chip" onclick="quickWeb('What are the biggest tech & AI headlines today?')">🌐 Today's top AI &amp; tech news</div>
           <div class="w-chip" onclick="quickMsg('Write a Python function to reverse a string')">Python string reverse</div>
           <div class="w-chip" onclick="triggerFileUpload()">📎 Upload photo, PDF, or code</div>
           <div class="w-chip" onclick="quickImage('Futuristic neon cyber city in India at night, ultra detailed')">🎨 Generate neon cyber city</div>
@@ -103,6 +103,13 @@
 
       <div class="input-wrap">
         <button type="button" class="mode-switch-btn" id="modeSwitchBtn" onclick="cycleMode()" title="Switch mode: Fast → Think → Image">⚡ Fast</button>
+        <button type="button" class="web-btn" id="webSearchBtn" onclick="toggleWebSearch()" title="Toggle Live Web Search (combine with 🧠 Think for Deep Research)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+        </button>
         <button type="button" class="attach-btn" id="attachBtn" onclick="triggerFileUpload()" title="Upload Image, Video clip, PDF, or Code">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
@@ -121,7 +128,7 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
         </button>
       </div>
-      <div class="input-hint">Enter to send · 📎 Photos, PDFs, Code &amp; Clips · Tap mode: ⚡ Fast / 🧠 Think / 🎨 Image</div>
+      <div class="input-hint">Enter to send · 🌐 Live Web Search (pair with 🧠 Think for Deep Research) · 📎 Files</div>
     </div>
   </div>
 </div>
@@ -218,14 +225,15 @@
   let msgsToday = 0;
   let selectedPlan = 'pro';
   let currentMode = 'fast'; // 'fast' | 'think' | 'imagine'
+  let webSearchEnabled = false;
   let lastUserPrompt = '';
   let lastPromptMode = 'fast';
+  let lastWebSearch = false;
   let lastAttachments = null;
   let lastHistoryDoc = null;
 
-  // Pending attachments state
-  let pendingImages = []; // [{ id, name, dataUrl, sub }]
-  let pendingFiles = [];  // [{ id, name, text, sub }]
+  let pendingImages = [];
+  let pendingFiles = [];
   let pdfjsModule = null;
 
   // --- Browser-Side File / Image / Video / PDF Processing ---
@@ -422,7 +430,6 @@
     if (!fileList || fileList.length === 0) return;
     if (document.getElementById('msgInput').disabled) return;
 
-    // Auto-switch out of Image Generation mode so uploads get analyzed
     if (currentMode === 'imagine') {
       currentMode = 'fast';
       applyModeUI();
@@ -522,7 +529,6 @@
     processUploadedFiles(e.target.files);
   });
 
-  // Paste images directly into chat input (Ctrl+V)
   document.getElementById('msgInput').addEventListener('paste', (e) => {
     const items = e.clipboardData?.items;
     if (!items) return;
@@ -539,7 +545,6 @@
     }
   });
 
-  // Drag & Drop files onto chatMain
   const chatMainEl = document.getElementById('chatMain');
   const dropOverlayEl = document.getElementById('dropOverlay');
   let dragDepth = 0;
@@ -567,26 +572,20 @@
     }
   });
 
-  // --- AI Mode Switcher (Fast → Think → Image) ---
+  // --- AI Mode Switcher (Fast → Think → Image) + Web Search Toggle ---
   function applyModeUI() {
     const btn = document.getElementById('modeSwitchBtn');
+    const webBtn = document.getElementById('webSearchBtn');
     const badge = document.getElementById('a9StatusBadge');
     const input = document.getElementById('msgInput');
     const notice = document.getElementById('imagineNotice');
 
     btn.classList.remove('think', 'imagine');
-    if (badge) badge.classList.remove('think', 'imagine');
+    if (badge) badge.classList.remove('think', 'imagine', 'web');
+    if (webBtn) webBtn.classList.toggle('active', webSearchEnabled && currentMode !== 'imagine');
     if (notice) notice.classList.toggle('visible', currentMode === 'imagine');
 
-    if (currentMode === 'think') {
-      btn.textContent = '🧠 Think';
-      btn.classList.add('think');
-      if (badge) {
-        badge.innerHTML = '<span class="a9-dot"></span>A9 THINK';
-        badge.classList.add('think');
-      }
-      if (input && !input.disabled) input.placeholder = 'Ask A9 Think (deep reasoning + vision)...';
-    } else if (currentMode === 'imagine') {
+    if (currentMode === 'imagine') {
       btn.textContent = '🎨 Image (5)';
       btn.classList.add('imagine');
       if (badge) {
@@ -594,10 +593,38 @@
         badge.classList.add('imagine');
       }
       if (input && !input.disabled) input.placeholder = 'Describe an image to generate (uses 5 msgs)...';
+    } else if (currentMode === 'think') {
+      btn.textContent = '🧠 Think';
+      btn.classList.add('think');
+      if (badge) {
+        if (webSearchEnabled) {
+          badge.innerHTML = '<span class="a9-dot"></span>A9 DEEP RESEARCH';
+          badge.classList.add('web');
+        } else {
+          badge.innerHTML = '<span class="a9-dot"></span>A9 THINK';
+          badge.classList.add('think');
+        }
+      }
+      if (input && !input.disabled) {
+        input.placeholder = webSearchEnabled
+          ? 'Ask A9 Deep Research (live web + synthesis)...'
+          : 'Ask A9 Think (deep reasoning + vision)...';
+      }
     } else {
       btn.textContent = '⚡ Fast';
-      if (badge) badge.innerHTML = '<span class="a9-dot"></span>A9 ONLINE';
-      if (input && !input.disabled) input.placeholder = 'Message A9 or paste/attach a file...';
+      if (badge) {
+        if (webSearchEnabled) {
+          badge.innerHTML = '<span class="a9-dot"></span>A9 WEB SEARCH';
+          badge.classList.add('web');
+        } else {
+          badge.innerHTML = '<span class="a9-dot"></span>A9 ONLINE';
+        }
+      }
+      if (input && !input.disabled) {
+        input.placeholder = webSearchEnabled
+          ? 'Search the live web with A9...'
+          : 'Message A9 or paste/attach a file...';
+      }
     }
   }
 
@@ -606,6 +633,21 @@
     const nextIdx = (order.indexOf(currentMode) + 1) % order.length;
     currentMode = order[nextIdx];
     applyModeUI();
+  };
+
+  window.toggleWebSearch = function() {
+    if (currentMode === 'imagine') currentMode = 'fast';
+    webSearchEnabled = !webSearchEnabled;
+    applyModeUI();
+    document.getElementById('msgInput').focus();
+  };
+
+  window.quickWeb = function(prompt) {
+    currentMode = 'fast';
+    webSearchEnabled = true;
+    applyModeUI();
+    document.getElementById('msgInput').value = prompt;
+    window.sendMessage();
   };
 
   window.quickImage = function(prompt) {
@@ -803,6 +845,8 @@
       return `@@CODEBLOCK_${idx}@@`;
     });
     text = esc(text);
+    // Markdown links [Title](https://...)
+    text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="md-link" href="$2" target="_blank" rel="noopener noreferrer">$1 ↗</a>');
     text = text.replace(/`([^`\n]+)`/g, '<code class="inline-code">$1</code>');
     text = text.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
     text = text.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
@@ -913,6 +957,7 @@
     }
     document.getElementById('sendBtn').disabled = true;
     document.getElementById('attachBtn').disabled = true;
+    document.getElementById('webSearchBtn').disabled = true;
     document.getElementById('msgInput').disabled = true;
     document.getElementById('msgInput').placeholder = 'Daily limit reached.';
   }
@@ -933,6 +978,7 @@
     const card = btn?.closest('.retry-card');
     if (card) card.remove();
     currentMode = lastPromptMode;
+    webSearchEnabled = lastWebSearch;
     applyModeUI();
     window.sendMessage(lastUserPrompt, true);
   };
@@ -1012,13 +1058,13 @@
         : 'Analyze and summarize the attached file(s).';
     }
 
-    // If user attached files while in Imagine mode, force back to Fast mode
     if (hasAttachments && currentMode === 'imagine') {
       currentMode = 'fast';
       applyModeUI();
     }
 
     const isImageMode = currentMode === 'imagine';
+    const useWeb = webSearchEnabled && !isImageMode && sendImages.length === 0;
 
     if (!isRetry) {
       input.value = '';
@@ -1033,12 +1079,14 @@
       const attachSummary = hasAttachments
         ? `[Attached: ${[...sendImages.map(i => i.name), ...sendFiles.map(f => f.name)].join(', ')}]\n`
         : '';
-      msgHistory.push({ role: 'user', content: isImageMode ? `🎨 ${text}` : (attachSummary + text) });
-      addMsg('user', isImageMode ? `🎨 ${text}` : text, '', hasAttachments ? { images: sendImages, files: sendFiles } : null);
+      const prefix = isImageMode ? '🎨 ' : (useWeb ? '🌐 ' : '');
+      msgHistory.push({ role: 'user', content: prefix + attachSummary + text });
+      addMsg('user', prefix + text, '', hasAttachments ? { images: sendImages, files: sendFiles } : null);
     }
 
     lastUserPrompt = text;
     lastPromptMode = currentMode;
+    lastWebSearch = useWeb;
     lastAttachments = hasAttachments ? { images: sendImages, files: sendFiles } : null;
     isLoading = true;
     document.getElementById('sendBtn').disabled = true;
@@ -1051,14 +1099,15 @@
       return;
     }
 
-    const typingId = addTyping();
+    const typingId = addTyping(useWeb ? (currentMode === 'think' ? 'Researching live sources...' : 'Searching the web...') : '');
     const controller = new AbortController();
-    const connectTimer = setTimeout(() => controller.abort(), sendImages.length > 0 ? 32000 : 25000);
+    const connectTimer = setTimeout(() => controller.abort(), useWeb ? 35000 : (sendImages.length > 0 ? 32000 : 25000));
 
     try {
       const token = await currentUser.getIdToken(true);
       const payload = {
         mode: currentMode,
+        webSearch: useWeb,
         messages: msgHistory.map(m => ({ role: m.role, content: m.content }))
       };
       if (hasAttachments) {
@@ -1103,7 +1152,7 @@
             chunkTimer = setTimeout(() => {
               controller.abort();
               reject(new DOMException('Stream stalled', 'AbortError'));
-            }, 18000);
+            }, 20000);
           })
         ]);
         clearTimeout(chunkTimer);
@@ -1269,7 +1318,7 @@
   window.newChat = function() {
     currentChatId = null; msgHistory = []; lastUserPrompt = ''; lastAttachments = null;
     pendingImages = []; pendingFiles = []; renderAttachStrip();
-    document.getElementById('chatMessages').innerHTML = `<div class="chat-welcome" id="welcomeScreen"><div class="welcome-glyph">A9</div><div class="welcome-h">New Conversation</div><div class="welcome-p">Start typing or attach photos, PDFs, or code below.</div></div>`;
+    document.getElementById('chatMessages').innerHTML = `<div class="chat-welcome" id="welcomeScreen"><div class="welcome-glyph">A9</div><div class="welcome-h">New Conversation</div><div class="welcome-p">Start typing, toggle 🌐 Web Search, or attach photos, PDFs, or code below.</div></div>`;
     document.querySelectorAll('.chat-item').forEach(el => el.classList.remove('active'));
     window.toggleSidebar(false);
   };
@@ -1310,12 +1359,15 @@
     row.innerHTML = `<div class="msg-avatar">${role === 'user' ? 'YOU' : 'A9'}</div><div class="msg-body"><div class="msg-bubble">${bodyHtml}</div></div>`;
     container.appendChild(row); container.scrollTop = container.scrollHeight;
   }
-  function addTyping() {
+  function addTyping(statusLabel = '') {
     const container = document.getElementById('chatMessages');
     const id = 'typing_' + Date.now();
     const row = document.createElement('div');
     row.className = 'msg-row assistant'; row.id = id;
-    row.innerHTML = `<div class="msg-avatar">A9</div><div class="msg-body"><div class="msg-bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div></div>`;
+    const inner = statusLabel
+      ? `<div class="gen-img-loading"><span class="img-spinner"></span>${esc(statusLabel)}</div>`
+      : `<div class="typing-dots"><span></span><span></span><span></span></div>`;
+    row.innerHTML = `<div class="msg-avatar">A9</div><div class="msg-body"><div class="msg-bubble">${inner}</div></div>`;
     container.appendChild(row); container.scrollTop = container.scrollHeight;
     return id;
   }
