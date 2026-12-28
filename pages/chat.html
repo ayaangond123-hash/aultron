@@ -19,7 +19,7 @@
       AULTRON<span>.</span>AI
     </a>
   </div>
-  <div class="a9-badge"><span class="a9-dot"></span>A9 ONLINE</div>
+  <div class="a9-badge" id="a9StatusBadge"><span class="a9-dot"></span>A9 ONLINE</div>
   <div class="topbar-right">
     <button class="install-pill-btn" id="installAppBtn" onclick="triggerInstall()" title="Install Aultron AI">📲 Install</button>
     <div class="msg-counter" id="msgCounter">20 left</div>
@@ -65,7 +65,7 @@
       <div class="chat-welcome" id="welcomeScreen">
         <div class="welcome-glyph">A9</div>
         <div class="welcome-h">AULTRON AI</div>
-        <div class="welcome-p">Meet A9 — your intelligent AI assistant.</div>
+        <div class="welcome-p">Meet A9 — switch between instant answers and deep reasoning.</div>
         <div class="welcome-chips">
           <div class="w-chip" onclick="quickMsg('Explain quantum computing simply')">Explain quantum computing</div>
           <div class="w-chip" onclick="quickMsg('Write a Python function to reverse a string')">Python string reverse</div>
@@ -77,7 +77,7 @@
 
     <div class="chat-input-bar">
       <div class="input-wrap">
-        <div class="input-model-badge">A9</div>
+        <button type="button" class="mode-switch-btn" id="modeSwitchBtn" onclick="toggleMode()" title="Switch between A9 Fast and A9 Think">⚡ Fast</button>
         <textarea id="msgInput" placeholder="Message A9..." rows="1" oninput="autoResize(this)" onkeydown="handleKey(event)"></textarea>
         <button class="mic-btn" id="micBtn" onclick="toggleVoice()" title="Voice Input" style="display:none">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -91,7 +91,7 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
         </button>
       </div>
-      <div class="input-hint">Enter to send · Shift+Enter for new line · Powered by A9</div>
+      <div class="input-hint">Enter to send · Shift+Enter for new line · Toggle ⚡ Fast / 🧠 Think</div>
     </div>
   </div>
 </div>
@@ -135,7 +135,7 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-  import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, deleteDoc, getDoc, query, orderBy, serverTimestamp, limit } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, deleteDoc, getDoc, query, orderBy, serverTimestamp, limit, startAfter } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
   import { firebaseConfig, BACKEND_URL, ADMIN_EMAILS } from "/js/config.js";
 
   // --- PWA Install & Service Worker ---
@@ -182,6 +182,35 @@
   let extenderExpiresAt = null;
   let msgsToday = 0;
   let selectedPlan = 'pro';
+  let currentMode = 'fast';
+  let lastUserPrompt = '';
+  let lastHistoryDoc = null;
+
+  // --- AI Mode Switcher (A9 Fast vs A9 Think) ---
+  window.toggleMode = function() {
+    currentMode = currentMode === 'fast' ? 'think' : 'fast';
+    const btn = document.getElementById('modeSwitchBtn');
+    const badge = document.getElementById('a9StatusBadge');
+    const input = document.getElementById('msgInput');
+
+    if (currentMode === 'think') {
+      btn.textContent = '🧠 Think';
+      btn.classList.add('think');
+      if (badge) {
+        badge.innerHTML = '<span class="a9-dot"></span>A9 THINK';
+        badge.classList.add('think');
+      }
+      if (input && !input.disabled) input.placeholder = 'Ask A9 Think (deep reasoning)...';
+    } else {
+      btn.textContent = '⚡ Fast';
+      btn.classList.remove('think');
+      if (badge) {
+        badge.innerHTML = '<span class="a9-dot"></span>A9 ONLINE';
+        badge.classList.remove('think');
+      }
+      if (input && !input.disabled) input.placeholder = 'Message A9...';
+    }
+  };
 
   // --- Subscription Modal ---
   window.openSubModal = function() {
@@ -279,7 +308,7 @@
       window.autoResize(input);
     };
     recognition.onerror = (e) => {
-      if (e.error === 'not-allowed') showErr('⚠ Microphone permission blocked.');
+      if (e.error === 'not-allowed') showErr('Microphone permission blocked.', false);
       stopVoice();
     };
     recognition.onend = () => stopVoice();
@@ -290,7 +319,9 @@
     const micBtn = document.getElementById('micBtn');
     const input = document.getElementById('msgInput');
     if (micBtn) micBtn.classList.remove('recording');
-    if (input && !input.disabled) input.placeholder = 'Message A9...';
+    if (input && !input.disabled) {
+      input.placeholder = currentMode === 'think' ? 'Ask A9 Think (deep reasoning)...' : 'Message A9...';
+    }
   }
   window.toggleVoice = function() {
     if (!recognition || document.getElementById('msgInput').disabled) return;
@@ -380,7 +411,6 @@
       counter.className = 'msg-counter' + (remaining <= 5 ? ' danger' : remaining <= 10 ? ' warning' : '');
     }
 
-    // Update Sidebar Usage Dashboard
     const badge = document.getElementById('usagePlanBadge');
     const countTxt = document.getElementById('usageCountText');
     const fill = document.getElementById('usageBarFill');
@@ -435,33 +465,52 @@
     await loadHistory();
   });
 
-  window.sendMessage = async function() {
+  window.retryLastMessage = function(btn) {
+    if (isLoading || !lastUserPrompt) return;
+    const card = btn?.closest('.retry-card');
+    if (card) card.remove();
+    window.sendMessage(lastUserPrompt, true);
+  };
+
+  window.sendMessage = async function(overrideText, isRetry = false) {
     if (isLoading) return;
     if (isRecording && recognition) recognition.stop();
     if (msgsToday >= getDailyLimit()) { showLimitWall(); return; }
 
     const input = document.getElementById('msgInput');
-    const text = input.value.trim();
+    const text = typeof overrideText === 'string' ? overrideText.trim() : input.value.trim();
     if (!text) return;
 
-    input.value = ''; input.style.height = 'auto';
+    if (!isRetry) {
+      input.value = '';
+      input.style.height = 'auto';
+      const welcome = document.getElementById('welcomeScreen');
+      if (welcome) welcome.remove();
+      msgHistory.push({ role: 'user', content: text });
+      addMsg('user', text);
+    }
+
+    lastUserPrompt = text;
     isLoading = true;
     document.getElementById('sendBtn').disabled = true;
-
-    const welcome = document.getElementById('welcomeScreen');
-    if (welcome) welcome.remove();
-
-    msgHistory.push({ role: 'user', content: text });
-    addMsg('user', text);
     const typingId = addTyping();
+
+    // 25s frontend timeout (covers Render cold-start while Render enforces strict 15s AI timeout)
+    const controller = new AbortController();
+    const connectTimer = setTimeout(() => controller.abort(), 25000);
 
     try {
       const token = await currentUser.getIdToken(true);
       const res = await fetch(`${BACKEND_URL}/api/a9`, {
         method: 'POST',
+        signal: controller.signal,
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ messages: msgHistory.map(m => ({ role: m.role, content: m.content })) })
+        body: JSON.stringify({
+          mode: currentMode,
+          messages: msgHistory.map(m => ({ role: m.role, content: m.content }))
+        })
       });
+      clearTimeout(connectTimer);
 
       if (res.status === 429) {
         removeEl(typingId);
@@ -480,10 +529,22 @@
       const bubble = makeBubble();
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
-      let fullText = '', buf = '';
+      let fullText = '', reasoningText = '', buf = '', inThink = false;
 
       while (true) {
-        const { done, value } = await reader.read();
+        // 15s idle stream watchdog between chunks
+        let chunkTimer;
+        const { done, value } = await Promise.race([
+          reader.read(),
+          new Promise((_, reject) => {
+            chunkTimer = setTimeout(() => {
+              controller.abort();
+              reject(new DOMException('Stream stalled', 'AbortError'));
+            }, 15000);
+          })
+        ]);
+        clearTimeout(chunkTimer);
+
         if (done) break;
         buf += decoder.decode(value, { stream: true });
         const lines = buf.split('\n'); buf = lines.pop();
@@ -492,22 +553,53 @@
           const data = line.slice(6).trim();
           if (data === '[DONE]') break;
           try {
-            const delta = JSON.parse(data).choices?.[0]?.delta?.content;
-            if (delta) { fullText += delta; updateBubble(bubble, fullText); }
+            const delta = JSON.parse(data).choices?.[0]?.delta || {};
+            const rDelta = delta.reasoning_content || delta.reasoning || '';
+            if (rDelta) reasoningText += rDelta;
+
+            let cDelta = delta.content || '';
+            if (cDelta) {
+              // Handle inline <think>...</think> tags if emitted in content
+              if (cDelta.includes('<think>')) {
+                inThink = true;
+                cDelta = cDelta.replace('<think>', '');
+              }
+              if (cDelta.includes('</think>')) {
+                const parts = cDelta.split('</think>');
+                reasoningText += parts[0];
+                inThink = false;
+                cDelta = parts.slice(1).join('');
+              }
+              if (inThink) reasoningText += cDelta;
+              else fullText += cDelta;
+            }
+
+            if (rDelta || cDelta) {
+              updateBubble(bubble, fullText, reasoningText);
+            }
           } catch {}
         }
       }
 
-      finalizeBubble(bubble, fullText);
-      msgHistory.push({ role: 'assistant', content: fullText });
+      if (!fullText.trim() && !reasoningText.trim()) {
+        bubble.closest('.msg-row')?.remove();
+        throw new Error('Empty response from A9. Tap Try Again.');
+      }
+
+      finalizeBubble(bubble, fullText, reasoningText);
+      msgHistory.push({ role: 'assistant', content: fullText, reasoning: reasoningText || undefined });
 
       await refreshUserQuota();
       if (msgsToday >= getDailyLimit()) showLimitWall();
       await saveChat(text);
       await loadHistory();
     } catch(err) {
+      clearTimeout(connectTimer);
       removeEl(typingId);
-      showErr('⚠ ' + err.message);
+      const msg = err.name === 'AbortError'
+        ? 'A9 took too long to respond (timeout).'
+        : (err.message || 'Connection failed.');
+      showErr(msg, true);
     }
 
     isLoading = false;
@@ -519,14 +611,19 @@
     if (!currentUser) return;
     const title = userMsg.slice(0, 40) + (userMsg.length > 40 ? '...' : '');
     try {
+      const cleanSave = msgHistory.map(m => ({
+        role: m.role,
+        content: m.content,
+        ...(m.reasoning ? { reasoning: m.reasoning } : {})
+      }));
       if (!currentChatId) {
         const ref = await addDoc(collection(db, 'users', currentUser.uid, 'chats'), {
-          title, messages: msgHistory, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+          title, messages: cleanSave, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
         });
         currentChatId = ref.id;
       } else {
         await updateDoc(doc(db, 'users', currentUser.uid, 'chats', currentChatId), {
-          messages: msgHistory, updatedAt: serverTimestamp()
+          messages: cleanSave, updatedAt: serverTimestamp()
         });
       }
     } catch(e) { console.error(e); }
@@ -542,29 +639,57 @@
     } catch(err) { console.error(err); }
   }
 
-  async function loadHistory() {
+  function renderChatRow(d, sidebar) {
+    const data = d.data();
+    const el = document.createElement('div');
+    el.className = 'chat-item' + (d.id === currentChatId ? ' active' : '');
+    el.onclick = () => loadChat(d.id, data, el);
+    const info = document.createElement('div');
+    info.className = 'chat-item-info';
+    info.innerHTML = `<div class="chat-item-title">${esc(data.title || 'Untitled')}</div><div class="chat-item-meta">A9 · ${fmtDate(data.updatedAt?.toDate())}</div>`;
+    const delBtn = document.createElement('button');
+    delBtn.className = 'chat-del-btn';
+    delBtn.title = 'Delete chat';
+    delBtn.textContent = '×';
+    delBtn.onclick = (e) => deleteChat(e, d.id);
+    el.appendChild(info); el.appendChild(delBtn); sidebar.appendChild(el);
+  }
+
+  async function loadHistory(append = false) {
     if (!currentUser) return;
     try {
-      const q = query(collection(db, 'users', currentUser.uid, 'chats'), orderBy('updatedAt', 'desc'), limit(20));
+      const baseRef = collection(db, 'users', currentUser.uid, 'chats');
+      const q = append && lastHistoryDoc
+        ? query(baseRef, orderBy('updatedAt', 'desc'), startAfter(lastHistoryDoc), limit(20))
+        : query(baseRef, orderBy('updatedAt', 'desc'), limit(20));
       const snap = await getDocs(q);
       const sidebar = document.getElementById('sidebarChats');
-      if (snap.empty) { sidebar.innerHTML = '<div class="sidebar-empty">No chats yet.<br>Start a conversation!</div>'; return; }
-      sidebar.innerHTML = '';
-      snap.forEach(d => {
-        const data = d.data();
-        const el = document.createElement('div');
-        el.className = 'chat-item' + (d.id === currentChatId ? ' active' : '');
-        el.onclick = () => loadChat(d.id, data, el);
-        const info = document.createElement('div');
-        info.className = 'chat-item-info';
-        info.innerHTML = `<div class="chat-item-title">${esc(data.title || 'Untitled')}</div><div class="chat-item-meta">A9 · ${fmtDate(data.updatedAt?.toDate())}</div>`;
-        const delBtn = document.createElement('button');
-        delBtn.className = 'chat-del-btn';
-        delBtn.title = 'Delete chat';
-        delBtn.textContent = '×';
-        delBtn.onclick = (e) => deleteChat(e, d.id);
-        el.appendChild(info); el.appendChild(delBtn); sidebar.appendChild(el);
-      });
+
+      const oldMoreBtn = document.getElementById('loadMoreChatsBtn');
+      if (oldMoreBtn) oldMoreBtn.remove();
+
+      if (!append) {
+        if (snap.empty) {
+          sidebar.innerHTML = '<div class="sidebar-empty">No chats yet.<br>Start a conversation!</div>';
+          lastHistoryDoc = null;
+          return;
+        }
+        sidebar.innerHTML = '';
+      }
+
+      if (!snap.empty) {
+        lastHistoryDoc = snap.docs[snap.docs.length - 1];
+        snap.forEach(d => renderChatRow(d, sidebar));
+      }
+
+      if (snap.size === 20) {
+        const moreBtn = document.createElement('button');
+        moreBtn.id = 'loadMoreChatsBtn';
+        moreBtn.className = 'load-more-btn';
+        moreBtn.textContent = 'Load Older Chats';
+        moreBtn.onclick = () => loadHistory(true);
+        sidebar.appendChild(moreBtn);
+      }
     } catch(e) { console.error(e); }
   }
 
@@ -572,7 +697,7 @@
     currentChatId = chatId; msgHistory = data.messages || [];
     const container = document.getElementById('chatMessages');
     container.innerHTML = '';
-    msgHistory.forEach(m => addMsg(m.role, m.content));
+    msgHistory.forEach(m => addMsg(m.role, m.content, m.reasoning));
     document.querySelectorAll('.chat-item').forEach(el => el.classList.remove('active'));
     elRef.classList.add('active');
     container.scrollTop = container.scrollHeight;
@@ -580,17 +705,30 @@
   }
 
   window.newChat = function() {
-    currentChatId = null; msgHistory = [];
+    currentChatId = null; msgHistory = []; lastUserPrompt = '';
     document.getElementById('chatMessages').innerHTML = `<div class="chat-welcome" id="welcomeScreen"><div class="welcome-glyph">A9</div><div class="welcome-h">New Conversation</div><div class="welcome-p">Start typing below.</div></div>`;
     document.querySelectorAll('.chat-item').forEach(el => el.classList.remove('active'));
     window.toggleSidebar(false);
   };
 
-  function addMsg(role, content) {
+  function buildAssistantHtml(content, reasoning, isStreaming = false) {
+    let thinkHtml = '';
+    if (reasoning && reasoning.trim()) {
+      const openAttr = isStreaming ? ' open' : '';
+      const label = isStreaming ? '💭 Thinking...' : '💭 Thought process';
+      thinkHtml = `<details class="think-box"${openAttr}><summary>${label}</summary><div class="think-content">${esc(reasoning)}</div></details>`;
+    }
+    const cursorHtml = isStreaming ? '<span class="stream-cursor"></span>' : '';
+    return thinkHtml + renderMarkdown(content) + cursorHtml;
+  }
+
+  function addMsg(role, content, reasoning = '') {
     const container = document.getElementById('chatMessages');
     const row = document.createElement('div');
     row.className = `msg-row ${role}`;
-    const bodyHtml = role === 'assistant' ? renderMarkdown(content) : esc(content).replace(/\n/g,'<br>');
+    const bodyHtml = role === 'assistant'
+      ? buildAssistantHtml(content, reasoning, false)
+      : esc(content).replace(/\n/g,'<br>');
     row.innerHTML = `<div class="msg-avatar">${role === 'user' ? 'YOU' : 'A9'}</div><div class="msg-body"><div class="msg-bubble">${bodyHtml}</div></div>`;
     container.appendChild(row); container.scrollTop = container.scrollHeight;
   }
@@ -612,12 +750,30 @@
     container.appendChild(row); container.scrollTop = container.scrollHeight;
     return row.querySelector('.stream-bubble');
   }
-  function updateBubble(bubble, text) { bubble.innerHTML = renderMarkdown(text) + '<span class="stream-cursor"></span>'; document.getElementById('chatMessages').scrollTop = 99999; }
-  function finalizeBubble(bubble, text) { bubble.innerHTML = renderMarkdown(text); }
-  function showErr(msg) {
+  function updateBubble(bubble, text, reasoning = '') {
+    bubble.innerHTML = buildAssistantHtml(text, reasoning, true);
+    document.getElementById('chatMessages').scrollTop = 99999;
+  }
+  function finalizeBubble(bubble, text, reasoning = '') {
+    bubble.innerHTML = buildAssistantHtml(text, reasoning, false);
+  }
+  function showErr(msg, withRetry = true) {
+    const container = document.getElementById('chatMessages');
     const el = document.createElement('div');
-    el.style.cssText = 'text-align:center;font-size:0.82rem;color:#FF7B72;padding:10px;border:1px solid rgba(255,95,87,0.25);border-radius:8px;margin:8px auto;max-width:420px;';
-    el.textContent = msg; document.getElementById('chatMessages').appendChild(el);
+    el.className = 'retry-card';
+    const span = document.createElement('span');
+    span.textContent = '⚠ ' + msg;
+    el.appendChild(span);
+    if (withRetry && lastUserPrompt) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'retry-btn';
+      btn.textContent = '🔄 Try Again';
+      btn.onclick = () => window.retryLastMessage(btn);
+      el.appendChild(btn);
+    }
+    container.appendChild(el);
+    container.scrollTop = container.scrollHeight;
   }
   function fmtDate(date) { if (!date) return ''; return date.toLocaleDateString('en-IN',{day:'numeric',month:'short'}); }
 
