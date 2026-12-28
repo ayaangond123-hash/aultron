@@ -6,8 +6,10 @@
 .topbar-logo span { color:var(--lime); }
 .a9-badge { display:flex; align-items:center; gap:8px; font-family:'JetBrains Mono',monospace; font-size:0.72rem; font-weight:500; color:var(--lime); background:rgba(170,255,0,0.08); border:1px solid rgba(170,255,0,0.25); padding:5px 14px; border-radius:99px; transition:all 0.2s; }
 .a9-badge.think { color:#E9D5FF; background:rgba(147,51,234,0.16); border-color:rgba(192,132,252,0.4); }
+.a9-badge.imagine { color:#67E8F9; background:rgba(6,182,212,0.15); border-color:rgba(34,211,238,0.4); }
 .a9-dot { width:7px; height:7px; background:var(--lime); border-radius:50%; box-shadow:0 0 8px var(--lime); }
 .a9-badge.think .a9-dot { background:#C084FC; box-shadow:0 0 8px #C084FC; }
+.a9-badge.imagine .a9-dot { background:#22D3EE; box-shadow:0 0 8px #22D3EE; }
 .topbar-right { display:flex; align-items:center; gap:8px; flex-shrink:0; }
 .msg-counter { font-family:'JetBrains Mono',monospace; font-size:0.72rem; color:var(--text-muted); margin-right:2px; white-space:nowrap; }
 .msg-counter.warning { color:#FFBD2E; } .msg-counter.danger { color:var(--red); }
@@ -89,6 +91,79 @@
   overflow-y:auto;
 }
 
+/* AI Generated Image Card (India IT Rules 2026 Compliant) */
+.gen-img-card {
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  max-width:460px;
+}
+.gen-img-wrap {
+  position:relative;
+  border-radius:12px;
+  overflow:hidden;
+  border:1px solid var(--border-bright);
+  background:#07070B;
+}
+.gen-img-wrap img {
+  display:block;
+  width:100%;
+  height:auto;
+  max-height:460px;
+  object-fit:contain;
+}
+.gen-img-footer {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.sgi-pill {
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.66rem;
+  font-weight:700;
+  color:#67E8F9;
+  background:rgba(6,182,212,0.12);
+  border:1px solid rgba(34,211,238,0.35);
+  padding:4px 9px;
+  border-radius:99px;
+}
+.dl-img-btn {
+  background:var(--lime);
+  color:#050507;
+  border:none;
+  border-radius:8px;
+  padding:5px 11px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.7rem;
+  font-weight:700;
+  cursor:pointer;
+  text-decoration:none;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+}
+.dl-img-btn:hover { opacity:0.9; }
+.gen-img-loading {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.78rem;
+  color:#67E8F9;
+  padding:4px 2px;
+}
+.img-spinner {
+  width:16px;
+  height:16px;
+  border:2px solid rgba(34,211,238,0.25);
+  border-top-color:#22D3EE;
+  border-radius:50%;
+  animation:spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+
 .msg-bubble h1, .msg-bubble h2, .msg-bubble h3 { font-family:'Space Grotesk',sans-serif; margin:12px 0 6px; color:#fff; }
 .msg-bubble h1 { font-size:1.25rem; } .msg-bubble h2 { font-size:1.1rem; } .msg-bubble h3 { font-size:1rem; color:var(--purple-bright); }
 .msg-bubble p { margin:6px 0; } .msg-bubble p:first-child { margin-top:0; } .msg-bubble p:last-child { margin-bottom:0; }
@@ -142,11 +217,27 @@
 .limit-wall p { font-size:0.85rem; color:var(--text-dim); margin-bottom:16px; }
 .upgrade-btn { background:var(--lime); color:#050507; font-weight:700; padding:10px 20px; border-radius:99px; border:none; cursor:pointer; }
 
-.chat-input-bar { padding:14px 20px calc(18px + env(safe-area-inset-bottom, 0px)); border-top:1px solid var(--border); background:var(--bg); flex-shrink:0; }
+.chat-input-bar { padding:12px 20px calc(16px + env(safe-area-inset-bottom, 0px)); border-top:1px solid var(--border); background:var(--bg); flex-shrink:0; }
+
+/* IT Rules 2026 Image Mode Safety Notice */
+.imagine-notice {
+  display:none;
+  max-width:800px;
+  margin:0 auto 8px;
+  padding:7px 12px;
+  border-radius:10px;
+  background:rgba(6,182,212,0.09);
+  border:1px solid rgba(34,211,238,0.28);
+  font-size:0.72rem;
+  line-height:1.45;
+  color:#A5F3FC;
+}
+.imagine-notice.visible { display:block; }
+
 .input-wrap { max-width:800px; margin:0 auto; display:flex; align-items:flex-end; gap:10px; background:var(--bg-2); border:1px solid var(--border-bright); border-radius:16px; padding:10px 12px; }
 .input-wrap:focus-within { border-color:var(--lime); box-shadow:0 0 24px rgba(170,255,0,0.12); }
 
-/* AI Mode Switcher Pill (A9 Fast vs A9 Think) */
+/* AI Mode Switcher Pill (Fast / Think / Image) */
 .mode-switch-btn {
   font-family:'JetBrains Mono',monospace;
   font-size:0.68rem;
@@ -162,11 +253,16 @@
   transition:all 0.15s;
   white-space:nowrap;
 }
-.mode-switch-btn:hover { background:rgba(170,255,0,0.18); }
+.mode-switch-btn:hover { opacity:0.9; }
 .mode-switch-btn.think {
   color:#E9D5FF;
   background:rgba(147,51,234,0.22);
   border-color:rgba(192,132,252,0.45);
+}
+.mode-switch-btn.imagine {
+  color:#67E8F9;
+  background:rgba(6,182,212,0.18);
+  border-color:rgba(34,211,238,0.45);
 }
 
 .input-wrap textarea { flex:1; background:transparent; border:none; color:var(--text); font-family:inherit; font-size:0.92rem; resize:none; outline:none; max-height:140px; padding:4px 0; min-width:0; }
@@ -241,9 +337,9 @@
 .skeleton-line.short { width:52%; height:8px; }
 @keyframes shimmer { 0% { background-position:200% 0; } 100% { background-position:-200% 0; } }
 
-/* Sidebar Usage Dashboard */
+/* Sidebar Usage Dashboard & Legal Footer */
 .usage-card {
-  margin:10px;
+  margin:10px 10px 6px;
   padding:12px;
   border-radius:12px;
   background:var(--bg-3);
@@ -272,6 +368,33 @@
 .usage-meta { font-family:'JetBrains Mono',monospace; font-size:0.66rem; color:var(--text-muted); display:flex; justify-content:space-between; gap:6px; }
 .usage-upgrade-btn { width:100%; background:rgba(170,255,0,0.12); color:var(--lime); border:1px solid rgba(170,255,0,0.32); border-radius:8px; padding:7px 10px; font-family:'JetBrains Mono',monospace; font-size:0.7rem; font-weight:700; cursor:pointer; transition:all 0.15s; }
 .usage-upgrade-btn:hover { background:var(--lime); color:#050507; }
+
+.sidebar-legal {
+  padding:6px 12px 12px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.65rem;
+  color:var(--text-muted);
+  flex-shrink:0;
+}
+.sidebar-legal a {
+  color:var(--text-muted);
+  text-decoration:none;
+}
+.sidebar-legal a:hover { color:var(--lime); }
+.del-acc-link {
+  background:none;
+  border:none;
+  padding:0;
+  color:#FF7B72;
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.65rem;
+  cursor:pointer;
+}
+.del-acc-link:hover { text-decoration:underline; }
 
 /* Mobile & Phone Optimizations */
 @media (max-width:768px) {
