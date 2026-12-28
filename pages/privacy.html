@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="/logo.png">
+<meta name="theme-color" content="#050507">
+<title>Privacy Policy — Aultron AI</title>
+<link rel="stylesheet" href="/css/global.css">
+<style>
+  body { background:var(--bg, #050507); color:var(--text, #F3F2F8); margin:0; font-family:'Inter',system-ui,sans-serif; }
+  .legal-nav { display:flex; align-items:center; justify-content:space-between; padding:16px 24px; border-bottom:1px solid var(--border, rgba(255,255,255,0.08)); background:rgba(12,11,18,0.92); backdrop-filter:blur(12px); position:sticky; top:0; z-index:10; }
+  .legal-logo { display:flex; align-items:center; gap:10px; color:#fff; text-decoration:none; font-family:'Space Grotesk',sans-serif; font-weight:700; letter-spacing:0.06em; }
+  .legal-logo span { color:var(--lime, #AAFF00); }
+  .legal-back { font-family:'JetBrains Mono',monospace; font-size:0.76rem; color:var(--lime, #AAFF00); text-decoration:none; border:1px solid rgba(170,255,0,0.3); padding:6px 12px; border-radius:99px; }
+  .legal-back:hover { background:var(--lime, #AAFF00); color:#050507; }
+  .legal-wrap { max-width:780px; margin:36px auto 64px; padding:0 20px; }
+  .legal-card { background:var(--bg-2, #0D0C14); border:1px solid var(--border, rgba(255,255,255,0.09)); border-radius:18px; padding:28px; line-height:1.7; }
+  h1 { font-family:'Space Grotesk',sans-serif; font-size:1.75rem; margin:0 0 6px; color:#fff; }
+  .updated { font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:var(--lime, #AAFF00); margin-bottom:22px; }
+  h2 { font-family:'Space Grotesk',sans-serif; font-size:1.1rem; color:#E9D5FF; margin:24px 0 8px; }
+  p, li { font-size:0.92rem; color:var(--text-dim, #C7C5D6); }
+  ul { padding-left:20px; margin:8px 0; }
+  li { margin:5px 0; }
+  .highlight-box { background:rgba(170,255,0,0.06); border:1px solid rgba(170,255,0,0.22); border-radius:12px; padding:14px 16px; margin:16px 0; font-size:0.86rem; }
+  .legal-footer { margin-top:24px; padding-top:16px; border-top:1px solid var(--border, rgba(255,255,255,0.08)); display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:0.8rem; color:var(--text-muted, #8E8E9B); }
+  .legal-footer a { color:var(--lime, #AAFF00); text-decoration:none; }
+</style>
+</head>
+<body>
+<nav class="legal-nav">
+  <a href="/" class="legal-logo">
+    <img src="/logo.png" onerror="this.src='/logo.svg'" alt="Aultron AI" width="26" height="26">
+    AULTRON<span>.</span>AI
+  </a>
+  <a href="/pages/chat.html" class="legal-back">← Back to Chat</a>
+</nav>
+
+<main class="legal-wrap">
+  <div class="legal-card">
+    <h1>Privacy Policy &amp; Data Notice</h1>
+    <div class="updated">Last Updated: December 2026 · Aligned with India's DPDP Act &amp; Rules</div>
+
+    <div class="highlight-box">
+      <strong>Plain-language summary:</strong> We only collect the minimum data needed to run your Aultron AI account, save your chats, enforce daily message limits, and verify manual UPI upgrades. We do not sell your personal data or run third-party ad trackers.
+    </div>
+
+    <h2>1. Itemised Data We Collect &amp; Why</h2>
+    <ul>
+      <li><strong>Account details (Email address, Display name, Firebase UID):</strong> Used to sign you in securely via Firebase Authentication and separate your private chats from other users.</li>
+      <li><strong>Chat prompts &amp; AI responses:</strong> Stored in Google Cloud Firestore under your account so you can revisit your conversation history across devices.</li>
+      <li><strong>Usage counters &amp; active plan status:</strong> Daily message count, active plan (Free/Pro/Max), and 24-hour Extender expiry timestamps so we can enforce plan limits accurately.</li>
+      <li><strong>UPI Upgrade Records (12-digit UTR / Transaction ID, selected plan, ₹ amount):</strong> Collected only when you voluntarily submit a plan upgrade request so we can manually verify your UPI payment.</li>
+    </ul>
+
+    <h2>2. Third-Party Infrastructure &amp; AI Processing</h2>
+    <p>To deliver responses and generate images, your prompts are transmitted securely over HTTPS to official API providers:</p>
+    <ul>
+      <li><strong>Firebase (Google):</strong> User authentication and encrypted database storage.</li>
+      <li><strong>Vercel &amp; Render:</strong> Web hosting and backend API proxy (API keys stay strictly on our server).</li>
+      <li><strong>AI Inference Providers (Groq, NVIDIA NIM, Cloudflare Workers AI):</strong> Process your chat prompts and image prompts to return AI outputs.</li>
+    </ul>
+
+    <h2>3. Your Rights &amp; Instant Data Deletion</h2>
+    <p>In line with India's Digital Personal Data Protection (DPDP) Act and Rules, you have the right to access your data, withdraw consent, and erase your personal data at any time:</p>
+    <ul>
+      <li><strong>Delete Individual Chats:</strong> Click the <strong>×</strong> button next to any chat in the sidebar.</li>
+      <li><strong>Delete Your Entire Account &amp; Data:</strong> Click <strong>Delete Account</strong> at the bottom of the chat sidebar. This immediately deletes your Firebase Auth account, all saved chat threads, and your profile/upgrade records from Firestore.</li>
+      <li><strong>Grievance &amp; Data Protection Board:</strong> If you have any privacy concern or takedown request, contact us first via the support link on our homepage. You also have the right to approach the Data Protection Board of India under applicable law.</li>
+    </ul>
+
+    <h2>4. Children's Privacy</h2>
+    <p>If you are under 18 years of age in India, please use Aultron AI only with the awareness and consent of a parent or legal guardian, especially before making any UPI upgrade payment.</p>
+
+    <h2>5. Security Safeguards</h2>
+    <p>All traffic uses HTTPS encryption, authentication tokens are verified server-side on every request, API keys are isolated on our backend server, and Firestore Security Rules restrict chat access strictly to the authenticated account owner.</p>
+
+    <div class="legal-footer">
+      <span>© 2026 Aultron AI</span>
+      <span><a href="/pages/terms.html">Terms of Service</a> · <a href="/pages/chat.html">Open A9 Chat</a></span>
+    </div>
+  </div>
+</main>
+</body>
+</html>
