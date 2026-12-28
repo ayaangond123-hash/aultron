@@ -69,16 +69,22 @@
     </div>
   </div>
 
-  <div class="chat-main">
+  <div class="chat-main" id="chatMain">
+    <!-- Drag & Drop Overlay -->
+    <div class="drop-overlay" id="dropOverlay">
+      <div class="drop-overlay-title">📎 Drop files to analyze with A9</div>
+      <div class="drop-overlay-sub">Images (up to 3) · Short Videos · PDFs · Code &amp; Text files</div>
+    </div>
+
     <div class="chat-messages" id="chatMessages">
       <div class="chat-welcome" id="welcomeScreen">
         <div class="welcome-glyph">A9</div>
         <div class="welcome-h">AULTRON AI</div>
-        <div class="welcome-p">Meet A9 — chat fast, reason deeply, or generate AI art.</div>
+        <div class="welcome-p">Chat fast, reason deeply, analyze photos/PDFs/code, or generate AI art.</div>
         <div class="welcome-chips">
           <div class="w-chip" onclick="quickMsg('Explain quantum computing simply')">Explain quantum computing</div>
           <div class="w-chip" onclick="quickMsg('Write a Python function to reverse a string')">Python string reverse</div>
-          <div class="w-chip" onclick="quickMsg('Give me 5 startup ideas for 2026')">Startup ideas 2026</div>
+          <div class="w-chip" onclick="triggerFileUpload()">📎 Upload photo, PDF, or code</div>
           <div class="w-chip" onclick="quickImage('Futuristic neon cyber city in India at night, ultra detailed')">🎨 Generate neon cyber city</div>
         </div>
       </div>
@@ -88,9 +94,21 @@
       <div class="imagine-notice" id="imagineNotice">
         🎨 <strong>Image Mode (5 msgs/gen):</strong> All images carry a permanent <em>AI Generated · Aultron A9</em> label under India's IT Rules 2026. Do not create deepfakes, impersonation content, forged documents, or non-consensual intimate imagery.
       </div>
+
+      <!-- Pending Attachments Strip -->
+      <div class="attach-preview-strip" id="attachPreviewStrip"></div>
+
+      <input type="file" id="fileInput" multiple style="display:none"
+        accept="image/*,video/mp4,video/webm,.pdf,.txt,.md,.csv,.json,.js,.jsx,.ts,.tsx,.py,.html,.css,.java,.cpp,.c,.h,.sql,.xml,.yaml,.yml,.log,.sh">
+
       <div class="input-wrap">
         <button type="button" class="mode-switch-btn" id="modeSwitchBtn" onclick="cycleMode()" title="Switch mode: Fast → Think → Image">⚡ Fast</button>
-        <textarea id="msgInput" placeholder="Message A9..." rows="1" oninput="autoResize(this)" onkeydown="handleKey(event)"></textarea>
+        <button type="button" class="attach-btn" id="attachBtn" onclick="triggerFileUpload()" title="Upload Image, Video clip, PDF, or Code">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+          </svg>
+        </button>
+        <textarea id="msgInput" placeholder="Message A9 or paste/attach a file..." rows="1" oninput="autoResize(this)" onkeydown="handleKey(event)"></textarea>
         <button class="mic-btn" id="micBtn" onclick="toggleVoice()" title="Voice Input" style="display:none">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
@@ -103,7 +121,7 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
         </button>
       </div>
-      <div class="input-hint">Enter to send · Tap mode button: ⚡ Fast / 🧠 Think / 🎨 Image (5 msgs)</div>
+      <div class="input-hint">Enter to send · 📎 Photos, PDFs, Code &amp; Clips · Tap mode: ⚡ Fast / 🧠 Think / 🎨 Image</div>
     </div>
   </div>
 </div>
@@ -180,12 +198,16 @@
     extender: { price: 10, label: 'EXTENDER (24h)' }
   };
   const IMAGE_MSG_COST = 5;
+  const MAX_IMAGES = 3;
+  const MAX_FILES = 3;
+  const MAX_FILE_CHARS = 12000;
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db = getFirestore(app);
 
   let isLoading = false;
+  let isParsingFiles = false;
   let isSubmittingUpgrade = false;
   let msgHistory = [];
   let currentChatId = null;
@@ -198,7 +220,352 @@
   let currentMode = 'fast'; // 'fast' | 'think' | 'imagine'
   let lastUserPrompt = '';
   let lastPromptMode = 'fast';
+  let lastAttachments = null;
   let lastHistoryDoc = null;
+
+  // Pending attachments state
+  let pendingImages = []; // [{ id, name, dataUrl, sub }]
+  let pendingFiles = [];  // [{ id, name, text, sub }]
+  let pdfjsModule = null;
+
+  // --- Browser-Side File / Image / Video / PDF Processing ---
+  async function loadPdfJs() {
+    if (pdfjsModule) return pdfjsModule;
+    const mod = await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.0.269/build/pdf.min.mjs');
+    mod.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.0.269/build/pdf.worker.min.mjs';
+    pdfjsModule = mod;
+    return mod;
+  }
+
+  function compressImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Could not read image file.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Unsupported or corrupted image.'));
+        img.onload = () => {
+          const maxDim = 1024;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width >= height) {
+              height = Math.round((height / width) * maxDim);
+              width = maxDim;
+            } else {
+              width = Math.round((width / height) * maxDim);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, width);
+          canvas.height = Math.max(1, height);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          resolve({ dataUrl, width: canvas.width, height: canvas.height });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function extractVideoFrames(file, maxFrames = 3) {
+    return new Promise((resolve, reject) => {
+      if (file.size > 25 * 1024 * 1024) {
+        return reject(new Error('Video must be under 25MB for browser frame analysis.'));
+      }
+      const url = URL.createObjectURL(file);
+      const video = document.createElement('video');
+      video.preload = 'auto';
+      video.muted = true;
+      video.playsInline = true;
+      video.src = url;
+
+      const cleanup = () => URL.revokeObjectURL(url);
+      video.onerror = () => { cleanup(); reject(new Error('Could not decode video format. Try MP4 or WebM.')); };
+
+      video.onloadedmetadata = async () => {
+        try {
+          const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 1;
+          const ratios = maxFrames === 1 ? [0.5] : maxFrames === 2 ? [0.25, 0.75] : [0.15, 0.5, 0.85];
+          const frames = [];
+          const maxDim = 896;
+          let w = video.videoWidth || 640;
+          let h = video.videoHeight || 360;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round((h / w) * maxDim); w = maxDim; }
+            else { w = Math.round((w / h) * maxDim); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, w);
+          canvas.height = Math.max(1, h);
+          const ctx = canvas.getContext('2d');
+
+          for (let i = 0; i < ratios.length; i++) {
+            const targetTime = Math.min(Math.max(0.05, duration * ratios[i]), Math.max(0.05, duration - 0.05));
+            await new Promise((resSeek) => {
+              const onSeeked = () => { video.removeEventListener('seeked', onSeeked); resSeek(); };
+              video.addEventListener('seeked', onSeeked);
+              video.currentTime = targetTime;
+            });
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            frames.push({
+              dataUrl: canvas.toDataURL('image/jpeg', 0.78),
+              tsLabel: `${targetTime.toFixed(1)}s`
+            });
+          }
+          cleanup();
+          resolve(frames);
+        } catch (err) {
+          cleanup();
+          reject(err);
+        }
+      };
+    });
+  }
+
+  async function extractPdfText(file) {
+    if (file.size > 15 * 1024 * 1024) {
+      throw new Error('PDF must be under 15MB.');
+    }
+    const pdfjs = await loadPdfJs();
+    const arrayBuf = await file.arrayBuffer();
+    const pdf = await pdfjs.getDocument({ data: arrayBuf }).promise;
+    const totalPages = Math.min(pdf.numPages, 25);
+    let combined = '';
+    for (let p = 1; p <= totalPages; p++) {
+      const page = await pdf.getPage(p);
+      const content = await page.getTextContent();
+      const pageText = content.items.map((it) => it.str || '').join(' ').trim();
+      if (pageText) combined += `[Page ${p}]\n${pageText}\n\n`;
+      if (combined.length >= MAX_FILE_CHARS) break;
+    }
+    const trimmed = combined.trim().slice(0, MAX_FILE_CHARS);
+    if (!trimmed) {
+      throw new Error('This PDF looks like scanned images with no selectable text. Take a screenshot and upload it as an image instead.');
+    }
+    return { text: trimmed, pages: totalPages, totalDocPages: pdf.numPages };
+  }
+
+  function renderAttachStrip(statusMsg = '') {
+    const strip = document.getElementById('attachPreviewStrip');
+    const attachBtn = document.getElementById('attachBtn');
+    if (!strip) return;
+
+    const total = pendingImages.length + pendingFiles.length;
+    if (attachBtn) attachBtn.classList.toggle('has-files', total > 0);
+
+    if (total === 0 && !statusMsg) {
+      strip.classList.remove('visible');
+      strip.innerHTML = '';
+      return;
+    }
+
+    strip.classList.add('visible');
+    strip.innerHTML = '';
+
+    pendingImages.forEach((img) => {
+      const chip = document.createElement('div');
+      chip.className = 'attach-chip';
+      chip.innerHTML = `
+        <img src="${img.dataUrl}" alt="${esc(img.name)}">
+        <div class="attach-chip-meta">
+          <div class="attach-chip-name">${esc(img.name)}</div>
+          <div class="attach-chip-sub">${esc(img.sub)}</div>
+        </div>
+      `;
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'attach-chip-remove';
+      rm.title = 'Remove';
+      rm.textContent = '×';
+      rm.onclick = () => {
+        pendingImages = pendingImages.filter((x) => x.id !== img.id);
+        renderAttachStrip();
+      };
+      chip.appendChild(rm);
+      strip.appendChild(chip);
+    });
+
+    pendingFiles.forEach((f) => {
+      const chip = document.createElement('div');
+      chip.className = 'attach-chip';
+      chip.innerHTML = `
+        <div class="attach-chip-meta">
+          <div class="attach-chip-name">📄 ${esc(f.name)}</div>
+          <div class="attach-chip-sub">${esc(f.sub)}</div>
+        </div>
+      `;
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'attach-chip-remove';
+      rm.title = 'Remove';
+      rm.textContent = '×';
+      rm.onclick = () => {
+        pendingFiles = pendingFiles.filter((x) => x.id !== f.id);
+        renderAttachStrip();
+      };
+      chip.appendChild(rm);
+      strip.appendChild(chip);
+    });
+
+    if (statusMsg) {
+      const st = document.createElement('div');
+      st.className = 'attach-status-pill';
+      st.textContent = statusMsg;
+      strip.appendChild(st);
+    }
+  }
+
+  async function processUploadedFiles(fileList) {
+    if (!fileList || fileList.length === 0) return;
+    if (document.getElementById('msgInput').disabled) return;
+
+    // Auto-switch out of Image Generation mode so uploads get analyzed
+    if (currentMode === 'imagine') {
+      currentMode = 'fast';
+      applyModeUI();
+    }
+
+    isParsingFiles = true;
+    renderAttachStrip('Reading files...');
+
+    for (const file of Array.from(fileList)) {
+      const name = file.name || 'upload';
+      const lower = name.toLowerCase();
+      const mime = (file.type || '').toLowerCase();
+
+      try {
+        if (mime.startsWith('image/') || /\.(png|jpe?g|webp|gif)$/i.test(lower)) {
+          if (pendingImages.length >= MAX_IMAGES) {
+            showErr(`Max ${MAX_IMAGES} images per message.`, false);
+            continue;
+          }
+          const { dataUrl, width, height } = await compressImageFile(file);
+          pendingImages.push({
+            id: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name,
+            dataUrl,
+            sub: `${width}×${height}`
+          });
+        } else if (mime.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(lower)) {
+          const slots = MAX_IMAGES - pendingImages.length;
+          if (slots <= 0) {
+            showErr(`Max ${MAX_IMAGES} visual frames per message. Remove an image first.`, false);
+            continue;
+          }
+          renderAttachStrip(`Extracting frames from ${name}...`);
+          const frames = await extractVideoFrames(file, slots);
+          frames.forEach((fr, idx) => {
+            pendingImages.push({
+              id: 'vid_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+              name: `${name} (${fr.tsLabel})`,
+              dataUrl: fr.dataUrl,
+              sub: `Video frame ${idx + 1}/${frames.length}`
+            });
+          });
+        } else if (mime === 'application/pdf' || lower.endsWith('.pdf')) {
+          if (pendingFiles.length >= MAX_FILES) {
+            showErr(`Max ${MAX_FILES} document files per message.`, false);
+            continue;
+          }
+          renderAttachStrip(`Reading PDF: ${name}...`);
+          const { text, pages, totalDocPages } = await extractPdfText(file);
+          pendingFiles.push({
+            id: 'pdf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name,
+            text,
+            sub: `${pages}/${totalDocPages}p · ${(text.length / 1000).toFixed(1)}k chars`
+          });
+        } else {
+          if (pendingFiles.length >= MAX_FILES) {
+            showErr(`Max ${MAX_FILES} document files per message.`, false);
+            continue;
+          }
+          if (file.size > 2 * 1024 * 1024) {
+            showErr(`${name} is too large (max 2MB for code/text files).`, false);
+            continue;
+          }
+          const rawText = (await file.text()).trim();
+          if (!rawText) {
+            showErr(`${name} is empty.`, false);
+            continue;
+          }
+          const clipped = rawText.slice(0, MAX_FILE_CHARS);
+          pendingFiles.push({
+            id: 'txt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name,
+            text: clipped,
+            sub: `${(clipped.length / 1000).toFixed(1)}k chars`
+          });
+        }
+      } catch (err) {
+        showErr(`${name}: ${err.message || 'Could not process file.'}`, false);
+      }
+    }
+
+    isParsingFiles = false;
+    renderAttachStrip();
+    document.getElementById('msgInput').focus();
+  }
+
+  window.triggerFileUpload = function() {
+    const input = document.getElementById('fileInput');
+    if (input) {
+      input.value = '';
+      input.click();
+    }
+  };
+
+  document.getElementById('fileInput').addEventListener('change', (e) => {
+    processUploadedFiles(e.target.files);
+  });
+
+  // Paste images directly into chat input (Ctrl+V)
+  document.getElementById('msgInput').addEventListener('paste', (e) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    const files = [];
+    for (const item of items) {
+      if (item.kind === 'file') {
+        const f = item.getAsFile();
+        if (f) files.push(f);
+      }
+    }
+    if (files.length > 0) {
+      e.preventDefault();
+      processUploadedFiles(files);
+    }
+  });
+
+  // Drag & Drop files onto chatMain
+  const chatMainEl = document.getElementById('chatMain');
+  const dropOverlayEl = document.getElementById('dropOverlay');
+  let dragDepth = 0;
+  chatMainEl.addEventListener('dragenter', (e) => {
+    if (!e.dataTransfer?.types?.includes('Files')) return;
+    e.preventDefault();
+    dragDepth++;
+    dropOverlayEl.classList.add('active');
+  });
+  chatMainEl.addEventListener('dragover', (e) => {
+    if (!e.dataTransfer?.types?.includes('Files')) return;
+    e.preventDefault();
+  });
+  chatMainEl.addEventListener('dragleave', (e) => {
+    e.preventDefault();
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) dropOverlayEl.classList.remove('active');
+  });
+  chatMainEl.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dragDepth = 0;
+    dropOverlayEl.classList.remove('active');
+    if (e.dataTransfer?.files?.length) {
+      processUploadedFiles(e.dataTransfer.files);
+    }
+  });
 
   // --- AI Mode Switcher (Fast → Think → Image) ---
   function applyModeUI() {
@@ -218,7 +585,7 @@
         badge.innerHTML = '<span class="a9-dot"></span>A9 THINK';
         badge.classList.add('think');
       }
-      if (input && !input.disabled) input.placeholder = 'Ask A9 Think (deep reasoning)...';
+      if (input && !input.disabled) input.placeholder = 'Ask A9 Think (deep reasoning + vision)...';
     } else if (currentMode === 'imagine') {
       btn.textContent = '🎨 Image (5)';
       btn.classList.add('imagine');
@@ -230,7 +597,7 @@
     } else {
       btn.textContent = '⚡ Fast';
       if (badge) badge.innerHTML = '<span class="a9-dot"></span>A9 ONLINE';
-      if (input && !input.disabled) input.placeholder = 'Message A9...';
+      if (input && !input.disabled) input.placeholder = 'Message A9 or paste/attach a file...';
     }
   }
 
@@ -259,7 +626,6 @@
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-        // Prominent bottom-right SGI badge burned permanently into image pixels
         const fontSize = Math.max(18, Math.round(canvas.width * 0.026));
         ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace, sans-serif`;
         const padX = Math.round(fontSize * 0.75);
@@ -546,6 +912,7 @@
       container.appendChild(wall);
     }
     document.getElementById('sendBtn').disabled = true;
+    document.getElementById('attachBtn').disabled = true;
     document.getElementById('msgInput').disabled = true;
     document.getElementById('msgInput').placeholder = 'Daily limit reached.';
   }
@@ -603,7 +970,6 @@
       removeEl(loadingId);
       addGeneratedImageBubble(watermarkedUrl, promptText, data.sgiLabel || 'AI Generated · Aultron A9');
 
-      // Store lightweight text record in Firestore history to keep DB fast
       msgHistory.push({ role: 'assistant', content: `🎨 [AI Generated Image — "${promptText}"] (5 messages used)` });
       await refreshUserQuota();
       if (msgsToday >= getDailyLimit()) showLimitWall();
@@ -620,27 +986,60 @@
   }
 
   window.sendMessage = async function(overrideText, isRetry = false) {
-    if (isLoading) return;
+    if (isLoading || isParsingFiles) return;
     if (isRecording && recognition) recognition.stop();
     if (msgsToday >= getDailyLimit()) { showLimitWall(); return; }
 
     const input = document.getElementById('msgInput');
-    const text = typeof overrideText === 'string' ? overrideText.trim() : input.value.trim();
-    if (!text) return;
+    let text = typeof overrideText === 'string' ? overrideText.trim() : input.value.trim();
+
+    let sendImages = [];
+    let sendFiles = [];
+
+    if (isRetry && lastAttachments) {
+      sendImages = lastAttachments.images || [];
+      sendFiles = lastAttachments.files || [];
+    } else {
+      sendImages = pendingImages.map((x) => ({ name: x.name, dataUrl: x.dataUrl }));
+      sendFiles = pendingFiles.map((x) => ({ name: x.name, text: x.text }));
+    }
+
+    const hasAttachments = sendImages.length > 0 || sendFiles.length > 0;
+    if (!text && !hasAttachments) return;
+    if (!text && hasAttachments) {
+      text = sendImages.length > 0
+        ? 'Analyze what is shown in the attached visual(s) in detail.'
+        : 'Analyze and summarize the attached file(s).';
+    }
+
+    // If user attached files while in Imagine mode, force back to Fast mode
+    if (hasAttachments && currentMode === 'imagine') {
+      currentMode = 'fast';
+      applyModeUI();
+    }
 
     const isImageMode = currentMode === 'imagine';
 
     if (!isRetry) {
       input.value = '';
       input.style.height = 'auto';
+      pendingImages = [];
+      pendingFiles = [];
+      renderAttachStrip();
+
       const welcome = document.getElementById('welcomeScreen');
       if (welcome) welcome.remove();
-      msgHistory.push({ role: 'user', content: isImageMode ? `🎨 ${text}` : text });
-      addMsg('user', isImageMode ? `🎨 ${text}` : text);
+
+      const attachSummary = hasAttachments
+        ? `[Attached: ${[...sendImages.map(i => i.name), ...sendFiles.map(f => f.name)].join(', ')}]\n`
+        : '';
+      msgHistory.push({ role: 'user', content: isImageMode ? `🎨 ${text}` : (attachSummary + text) });
+      addMsg('user', isImageMode ? `🎨 ${text}` : text, '', hasAttachments ? { images: sendImages, files: sendFiles } : null);
     }
 
     lastUserPrompt = text;
     lastPromptMode = currentMode;
+    lastAttachments = hasAttachments ? { images: sendImages, files: sendFiles } : null;
     isLoading = true;
     document.getElementById('sendBtn').disabled = true;
 
@@ -654,18 +1053,26 @@
 
     const typingId = addTyping();
     const controller = new AbortController();
-    const connectTimer = setTimeout(() => controller.abort(), 25000);
+    const connectTimer = setTimeout(() => controller.abort(), sendImages.length > 0 ? 32000 : 25000);
 
     try {
       const token = await currentUser.getIdToken(true);
+      const payload = {
+        mode: currentMode,
+        messages: msgHistory.map(m => ({ role: m.role, content: m.content }))
+      };
+      if (hasAttachments) {
+        payload.attachments = {
+          images: sendImages.map((x) => x.dataUrl),
+          files: sendFiles.map((x) => ({ name: x.name, text: x.text }))
+        };
+      }
+
       const res = await fetch(`${BACKEND_URL}/api/a9`, {
         method: 'POST',
         signal: controller.signal,
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({
-          mode: currentMode,
-          messages: msgHistory.map(m => ({ role: m.role, content: m.content }))
-        })
+        body: JSON.stringify(payload)
       });
       clearTimeout(connectTimer);
 
@@ -696,7 +1103,7 @@
             chunkTimer = setTimeout(() => {
               controller.abort();
               reject(new DOMException('Stream stalled', 'AbortError'));
-            }, 15000);
+            }, 18000);
           })
         ]);
         clearTimeout(chunkTimer);
@@ -860,8 +1267,9 @@
   }
 
   window.newChat = function() {
-    currentChatId = null; msgHistory = []; lastUserPrompt = '';
-    document.getElementById('chatMessages').innerHTML = `<div class="chat-welcome" id="welcomeScreen"><div class="welcome-glyph">A9</div><div class="welcome-h">New Conversation</div><div class="welcome-p">Start typing below.</div></div>`;
+    currentChatId = null; msgHistory = []; lastUserPrompt = ''; lastAttachments = null;
+    pendingImages = []; pendingFiles = []; renderAttachStrip();
+    document.getElementById('chatMessages').innerHTML = `<div class="chat-welcome" id="welcomeScreen"><div class="welcome-glyph">A9</div><div class="welcome-h">New Conversation</div><div class="welcome-p">Start typing or attach photos, PDFs, or code below.</div></div>`;
     document.querySelectorAll('.chat-item').forEach(el => el.classList.remove('active'));
     window.toggleSidebar(false);
   };
@@ -877,13 +1285,28 @@
     return thinkHtml + renderMarkdown(content) + cursorHtml;
   }
 
-  function addMsg(role, content, reasoning = '') {
+  function addMsg(role, content, reasoning = '', attachments = null) {
     const container = document.getElementById('chatMessages');
     const row = document.createElement('div');
     row.className = `msg-row ${role}`;
+
+    let attachHtml = '';
+    if (role === 'user' && attachments) {
+      const parts = [];
+      (attachments.images || []).forEach((img) => {
+        parts.push(`<img class="msg-attach-img" src="${img.dataUrl}" alt="${esc(img.name)}">`);
+      });
+      (attachments.files || []).forEach((f) => {
+        parts.push(`<span class="msg-attach-file">📄 ${esc(f.name)}</span>`);
+      });
+      if (parts.length > 0) {
+        attachHtml = `<div class="msg-attachments">${parts.join('')}</div>`;
+      }
+    }
+
     const bodyHtml = role === 'assistant'
       ? buildAssistantHtml(content, reasoning, false)
-      : esc(content).replace(/\n/g,'<br>');
+      : attachHtml + esc(content).replace(/\n/g,'<br>');
     row.innerHTML = `<div class="msg-avatar">${role === 'user' ? 'YOU' : 'A9'}</div><div class="msg-body"><div class="msg-bubble">${bodyHtml}</div></div>`;
     container.appendChild(row); container.scrollTop = container.scrollHeight;
   }
