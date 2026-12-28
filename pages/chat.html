@@ -58,6 +58,15 @@
       </div>
       <button class="usage-upgrade-btn" onclick="openSubModal()">⚡ Upgrade / Add Extender</button>
     </div>
+
+    <!-- DPDP Legal & Data Control Footer -->
+    <div class="sidebar-legal">
+      <div>
+        <a href="/pages/privacy.html">Privacy</a> ·
+        <a href="/pages/terms.html">Terms</a>
+      </div>
+      <button type="button" class="del-acc-link" onclick="deleteMyAccount()">Delete Account</button>
+    </div>
   </div>
 
   <div class="chat-main">
@@ -65,19 +74,22 @@
       <div class="chat-welcome" id="welcomeScreen">
         <div class="welcome-glyph">A9</div>
         <div class="welcome-h">AULTRON AI</div>
-        <div class="welcome-p">Meet A9 — switch between instant answers and deep reasoning.</div>
+        <div class="welcome-p">Meet A9 — chat fast, reason deeply, or generate AI art.</div>
         <div class="welcome-chips">
           <div class="w-chip" onclick="quickMsg('Explain quantum computing simply')">Explain quantum computing</div>
           <div class="w-chip" onclick="quickMsg('Write a Python function to reverse a string')">Python string reverse</div>
           <div class="w-chip" onclick="quickMsg('Give me 5 startup ideas for 2026')">Startup ideas 2026</div>
-          <div class="w-chip" onclick="quickMsg('Write a short poem about AI')">AI poem</div>
+          <div class="w-chip" onclick="quickImage('Futuristic neon cyber city in India at night, ultra detailed')">🎨 Generate neon cyber city</div>
         </div>
       </div>
     </div>
 
     <div class="chat-input-bar">
+      <div class="imagine-notice" id="imagineNotice">
+        🎨 <strong>Image Mode (5 msgs/gen):</strong> All images carry a permanent <em>AI Generated · Aultron A9</em> label under India's IT Rules 2026. Do not create deepfakes, impersonation content, forged documents, or non-consensual intimate imagery.
+      </div>
       <div class="input-wrap">
-        <button type="button" class="mode-switch-btn" id="modeSwitchBtn" onclick="toggleMode()" title="Switch between A9 Fast and A9 Think">⚡ Fast</button>
+        <button type="button" class="mode-switch-btn" id="modeSwitchBtn" onclick="cycleMode()" title="Switch mode: Fast → Think → Image">⚡ Fast</button>
         <textarea id="msgInput" placeholder="Message A9..." rows="1" oninput="autoResize(this)" onkeydown="handleKey(event)"></textarea>
         <button class="mic-btn" id="micBtn" onclick="toggleVoice()" title="Voice Input" style="display:none">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -91,7 +103,7 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
         </button>
       </div>
-      <div class="input-hint">Enter to send · Shift+Enter for new line · Toggle ⚡ Fast / 🧠 Think</div>
+      <div class="input-hint">Enter to send · Tap mode button: ⚡ Fast / 🧠 Think / 🎨 Image (5 msgs)</div>
     </div>
   </div>
 </div>
@@ -101,7 +113,7 @@
   <div class="sub-modal">
     <button class="sub-close" onclick="closeSubModal()">×</button>
     <div class="sub-title">Upgrade Aultron AI</div>
-    <div class="sub-subtitle">Pick a monthly plan or 24-hour Extender, pay via UPI, and enter your 12-digit UTR.</div>
+    <div class="sub-subtitle">Pick a monthly plan or 24-hour Extender, pay via UPI, and enter your 12-digit UTR. Manual verification applies.</div>
 
     <div class="plan-grid">
       <button class="plan-card active" id="planProCard" onclick="selectPlan('pro')">
@@ -167,6 +179,7 @@
     max: { price: 50, label: 'MAX (Monthly)' },
     extender: { price: 10, label: 'EXTENDER (24h)' }
   };
+  const IMAGE_MSG_COST = 5;
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
@@ -182,16 +195,21 @@
   let extenderExpiresAt = null;
   let msgsToday = 0;
   let selectedPlan = 'pro';
-  let currentMode = 'fast';
+  let currentMode = 'fast'; // 'fast' | 'think' | 'imagine'
   let lastUserPrompt = '';
+  let lastPromptMode = 'fast';
   let lastHistoryDoc = null;
 
-  // --- AI Mode Switcher (A9 Fast vs A9 Think) ---
-  window.toggleMode = function() {
-    currentMode = currentMode === 'fast' ? 'think' : 'fast';
+  // --- AI Mode Switcher (Fast → Think → Image) ---
+  function applyModeUI() {
     const btn = document.getElementById('modeSwitchBtn');
     const badge = document.getElementById('a9StatusBadge');
     const input = document.getElementById('msgInput');
+    const notice = document.getElementById('imagineNotice');
+
+    btn.classList.remove('think', 'imagine');
+    if (badge) badge.classList.remove('think', 'imagine');
+    if (notice) notice.classList.toggle('visible', currentMode === 'imagine');
 
     if (currentMode === 'think') {
       btn.textContent = '🧠 Think';
@@ -201,14 +219,97 @@
         badge.classList.add('think');
       }
       if (input && !input.disabled) input.placeholder = 'Ask A9 Think (deep reasoning)...';
+    } else if (currentMode === 'imagine') {
+      btn.textContent = '🎨 Image (5)';
+      btn.classList.add('imagine');
+      if (badge) {
+        badge.innerHTML = '<span class="a9-dot"></span>A9 IMAGINE';
+        badge.classList.add('imagine');
+      }
+      if (input && !input.disabled) input.placeholder = 'Describe an image to generate (uses 5 msgs)...';
     } else {
       btn.textContent = '⚡ Fast';
-      btn.classList.remove('think');
-      if (badge) {
-        badge.innerHTML = '<span class="a9-dot"></span>A9 ONLINE';
-        badge.classList.remove('think');
-      }
+      if (badge) badge.innerHTML = '<span class="a9-dot"></span>A9 ONLINE';
       if (input && !input.disabled) input.placeholder = 'Message A9...';
+    }
+  }
+
+  window.cycleMode = function() {
+    const order = ['fast', 'think', 'imagine'];
+    const nextIdx = (order.indexOf(currentMode) + 1) % order.length;
+    currentMode = order[nextIdx];
+    applyModeUI();
+  };
+
+  window.quickImage = function(prompt) {
+    currentMode = 'imagine';
+    applyModeUI();
+    document.getElementById('msgInput').value = prompt;
+    window.sendMessage();
+  };
+
+  // --- Permanent Watermark Burner (India IT Rules 2026 SGI Label) ---
+  function burnSgiWatermark(base64, mime, labelText) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || 1024;
+        canvas.height = img.naturalHeight || 1024;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        // Prominent bottom-right SGI badge burned permanently into image pixels
+        const fontSize = Math.max(18, Math.round(canvas.width * 0.026));
+        ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace, sans-serif`;
+        const padX = Math.round(fontSize * 0.75);
+        const padY = Math.round(fontSize * 0.45);
+        const textWidth = ctx.measureText(labelText).width;
+        const boxW = textWidth + padX * 2;
+        const boxH = fontSize + padY * 2;
+        const margin = Math.round(canvas.width * 0.025);
+        const x = canvas.width - boxW - margin;
+        const y = canvas.height - boxH - margin;
+
+        ctx.fillStyle = 'rgba(5, 5, 7, 0.78)';
+        ctx.strokeStyle = 'rgba(170, 255, 0, 0.85)';
+        ctx.lineWidth = Math.max(2, Math.round(canvas.width * 0.002));
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, boxW, boxH, Math.round(boxH * 0.28));
+        else ctx.rect(x, y, boxW, boxH);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#AAFF00';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(labelText, x + padX, y + boxH / 2 + 1);
+
+        resolve(canvas.toDataURL('image/jpeg', 0.92));
+      };
+      img.onerror = () => reject(new Error('Could not decode generated image.'));
+      img.src = `data:${mime || 'image/jpeg'};base64,${base64}`;
+    });
+  }
+
+  // --- DPDP Account & Data Erasure ---
+  window.deleteMyAccount = async function() {
+    if (!currentUser) return;
+    const answer = prompt('This permanently deletes your Aultron AI account and all saved chat history.\n\nType DELETE to confirm:');
+    if (answer !== 'DELETE') return;
+
+    try {
+      const token = await currentUser.getIdToken(true);
+      const res = await fetch(`${BACKEND_URL}/api/delete-account`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not delete account.');
+      localStorage.clear();
+      alert('Your account and chat history have been permanently deleted.');
+      window.location.href = '/';
+    } catch (err) {
+      alert('Error: ' + err.message);
     }
   };
 
@@ -266,9 +367,7 @@
       });
 
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || `Error ${res.status}`);
-      }
+      if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
 
       document.getElementById('utrInput').value = '';
       status.style.color = 'var(--lime)';
@@ -317,11 +416,8 @@
   function stopVoice() {
     isRecording = false;
     const micBtn = document.getElementById('micBtn');
-    const input = document.getElementById('msgInput');
     if (micBtn) micBtn.classList.remove('recording');
-    if (input && !input.disabled) {
-      input.placeholder = currentMode === 'think' ? 'Ask A9 Think (deep reasoning)...' : 'Message A9...';
-    }
+    applyModeUI();
   }
   window.toggleVoice = function() {
     if (!recognition || document.getElementById('msgInput').disabled) return;
@@ -469,8 +565,59 @@
     if (isLoading || !lastUserPrompt) return;
     const card = btn?.closest('.retry-card');
     if (card) card.remove();
+    currentMode = lastPromptMode;
+    applyModeUI();
     window.sendMessage(lastUserPrompt, true);
   };
+
+  async function generateImageFlow(promptText) {
+    const remaining = Math.max(0, getDailyLimit() - msgsToday);
+    if (remaining < IMAGE_MSG_COST) {
+      showErr(`Image generation requires ${IMAGE_MSG_COST} messages, and you have ${remaining} left today. Upgrade or add the ₹10 Extender.`, false);
+      return;
+    }
+
+    const loadingId = addImageLoading();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 35000);
+
+    try {
+      const token = await currentUser.getIdToken(true);
+      const res = await fetch(`${BACKEND_URL}/api/imagine`, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ prompt: promptText })
+      });
+      clearTimeout(timer);
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+
+      const watermarkedUrl = await burnSgiWatermark(
+        data.imageBase64,
+        data.mime || 'image/jpeg',
+        data.sgiLabel || 'AI Generated · Aultron A9'
+      );
+
+      removeEl(loadingId);
+      addGeneratedImageBubble(watermarkedUrl, promptText, data.sgiLabel || 'AI Generated · Aultron A9');
+
+      // Store lightweight text record in Firestore history to keep DB fast
+      msgHistory.push({ role: 'assistant', content: `🎨 [AI Generated Image — "${promptText}"] (5 messages used)` });
+      await refreshUserQuota();
+      if (msgsToday >= getDailyLimit()) showLimitWall();
+      await saveChat(`🎨 ${promptText}`);
+      await loadHistory();
+    } catch (err) {
+      clearTimeout(timer);
+      removeEl(loadingId);
+      const msg = err.name === 'AbortError'
+        ? 'Image generation timed out.'
+        : (err.message || 'Image generation failed.');
+      showErr(msg, true);
+    }
+  }
 
   window.sendMessage = async function(overrideText, isRetry = false) {
     if (isLoading) return;
@@ -481,21 +628,31 @@
     const text = typeof overrideText === 'string' ? overrideText.trim() : input.value.trim();
     if (!text) return;
 
+    const isImageMode = currentMode === 'imagine';
+
     if (!isRetry) {
       input.value = '';
       input.style.height = 'auto';
       const welcome = document.getElementById('welcomeScreen');
       if (welcome) welcome.remove();
-      msgHistory.push({ role: 'user', content: text });
-      addMsg('user', text);
+      msgHistory.push({ role: 'user', content: isImageMode ? `🎨 ${text}` : text });
+      addMsg('user', isImageMode ? `🎨 ${text}` : text);
     }
 
     lastUserPrompt = text;
+    lastPromptMode = currentMode;
     isLoading = true;
     document.getElementById('sendBtn').disabled = true;
-    const typingId = addTyping();
 
-    // 25s frontend timeout (covers Render cold-start while Render enforces strict 15s AI timeout)
+    if (isImageMode) {
+      await generateImageFlow(text);
+      isLoading = false;
+      if (msgsToday < getDailyLimit()) document.getElementById('sendBtn').disabled = false;
+      document.getElementById('msgInput').focus();
+      return;
+    }
+
+    const typingId = addTyping();
     const controller = new AbortController();
     const connectTimer = setTimeout(() => controller.abort(), 25000);
 
@@ -532,7 +689,6 @@
       let fullText = '', reasoningText = '', buf = '', inThink = false;
 
       while (true) {
-        // 15s idle stream watchdog between chunks
         let chunkTimer;
         const { done, value } = await Promise.race([
           reader.read(),
@@ -559,7 +715,6 @@
 
             let cDelta = delta.content || '';
             if (cDelta) {
-              // Handle inline <think>...</think> tags if emitted in content
               if (cDelta.includes('<think>')) {
                 inThink = true;
                 cDelta = cDelta.replace('<think>', '');
@@ -740,6 +895,38 @@
     row.innerHTML = `<div class="msg-avatar">A9</div><div class="msg-body"><div class="msg-bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div></div>`;
     container.appendChild(row); container.scrollTop = container.scrollHeight;
     return id;
+  }
+  function addImageLoading() {
+    const container = document.getElementById('chatMessages');
+    const id = 'imgload_' + Date.now();
+    const row = document.createElement('div');
+    row.className = 'msg-row assistant'; row.id = id;
+    row.innerHTML = `<div class="msg-avatar">A9</div><div class="msg-body"><div class="msg-bubble"><div class="gen-img-loading"><span class="img-spinner"></span>Generating AI image (5 msgs)...</div></div></div>`;
+    container.appendChild(row); container.scrollTop = container.scrollHeight;
+    return id;
+  }
+  function addGeneratedImageBubble(dataUrl, promptText, sgiLabel) {
+    const container = document.getElementById('chatMessages');
+    const row = document.createElement('div');
+    row.className = 'msg-row assistant';
+    const safeName = 'aultron-a9-' + Date.now() + '.jpg';
+    row.innerHTML = `
+      <div class="msg-avatar">A9</div>
+      <div class="msg-body">
+        <div class="msg-bubble">
+          <div class="gen-img-card">
+            <div class="gen-img-wrap">
+              <img src="${dataUrl}" alt="${esc(promptText)}">
+            </div>
+            <div class="gen-img-footer">
+              <span class="sgi-pill">✨ ${esc(sgiLabel)} · 5 msgs</span>
+              <a class="dl-img-btn" href="${dataUrl}" download="${safeName}">⬇ Download</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    container.appendChild(row); container.scrollTop = container.scrollHeight;
   }
   function removeEl(id) { const el = document.getElementById(id); if (el) el.remove(); }
   function makeBubble() {
