@@ -98,7 +98,7 @@
     </div>
 
     <div class="qr-box">
-      <img src="/qr.png" alt="FamPay UPI QR Code">
+      <img src="/qr.png" alt="FamPay UPI QR Code" loading="lazy">
       <div class="upi-row">
         <span id="upiText">8131876300@fam</span>
         <button class="copy-upi-btn" onclick="copyUpi(this)">Copy UPI</button>
@@ -129,6 +129,7 @@
   const db = getFirestore(app);
 
   let isLoading = false;
+  let isSubmittingUpgrade = false;
   let msgHistory = [];
   let currentChatId = null;
   let currentUser = null;
@@ -160,8 +161,8 @@
     });
   };
   window.submitUpgrade = async function() {
-    if (!currentUser) return;
-    const utr = document.getElementById('utrInput').value.trim();
+    if (!currentUser || isSubmittingUpgrade) return;
+    const utr = document.getElementById('utrInput').value.trim().replace(/\s+/g, '');
     const status = document.getElementById('subStatus');
     const btn = document.getElementById('subSubmitBtn');
     if (utr.length < 8) {
@@ -169,25 +170,41 @@
       status.textContent = 'Please enter a valid UTR / Transaction ID.';
       return;
     }
+
+    isSubmittingUpgrade = true;
     btn.disabled = true;
+    status.style.color = 'var(--text-muted, #8E8E9B)';
+    status.textContent = 'Submitting request...';
+
     try {
-      await addDoc(collection(db, 'upgradeRequests'), {
-        uid: currentUser.uid,
-        email: currentUser.email || '',
-        name: currentUser.displayName || 'User',
-        plan: selectedPlan,
-        amount: PLAN_META[selectedPlan].price,
-        utr,
-        status: 'pending',
-        createdAt: serverTimestamp()
+      const token = await currentUser.getIdToken(true);
+      const res = await fetch(`${BACKEND_URL}/api/upgrade-request`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          plan: selectedPlan,
+          utr,
+          name: currentUser.displayName || 'User'
+        })
       });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `Error ${res.status}`);
+      }
+
       document.getElementById('utrInput').value = '';
       status.style.color = 'var(--lime)';
       status.textContent = 'Request submitted! Activates right after verification.';
     } catch (e) {
       status.style.color = '#FF7B72';
-      status.textContent = 'Error submitting request: ' + e.message;
+      status.textContent = e.message || 'Error submitting request.';
     }
+
+    isSubmittingUpgrade = false;
     btn.disabled = false;
   };
 
